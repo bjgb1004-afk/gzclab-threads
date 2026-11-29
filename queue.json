@@ -6111,7 +6111,14 @@
     "reply_mode": "replay",
     "post_id": "17995606161117230",
     "date": "2026-11-28",
-    "published_at": "2026-11-28T01:09:56+00:00"
+    "published_at": "2026-11-28T01:09:56+00:00",
+    "insights": {
+      "views": 802,
+      "likes": 3,
+      "replies": 3,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "feature-live",
