@@ -1,5 +1,5 @@
 {
-  "_collected": "2026-11-29",
+  "_collected": "2026-11-30",
   "hangul-launch": [],
   "hangul-core": [],
   "hangul-d01-charge": [],
@@ -25,10 +25,12 @@
   "hangul-d19-origin": [],
   "hangul-fb3": [],
   "hangul-d20-bomb": [
+    "폭식, 폭음",
     "폭폭폭 기차가 어둠을 해치고 은하수를 거쳐서~",
     "폭삭,폭신",
     "폭염",
     "폭동.폭파.폭삭.폭망",
     "폭주, 폭죽, 폭발..."
-  ]
+  ],
+  "hangul-d21-offline": []
 }
