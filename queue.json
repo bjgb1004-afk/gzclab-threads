@@ -6144,7 +6144,14 @@
     "job_id": "81079",
     "job_org": "청주도시공사",
     "job_sido": "007010",
-    "published_at": "2026-11-28T03:41:44+00:00"
+    "published_at": "2026-11-28T03:41:44+00:00",
+    "insights": {
+      "views": 6342,
+      "likes": 21,
+      "replies": 4,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "winner-2026-11-28",
