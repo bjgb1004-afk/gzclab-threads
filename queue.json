@@ -6505,7 +6505,14 @@
     "job_id": "81328",
     "job_org": "재단법인 파주시청소년재단",
     "job_sido": "007008",
-    "published_at": "2026-11-29T13:10:00+00:00"
+    "published_at": "2026-11-29T13:10:00+00:00",
+    "insights": {
+      "views": 126,
+      "likes": 0,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "hjone-tax",
