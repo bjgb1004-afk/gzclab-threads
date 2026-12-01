@@ -6751,7 +6751,14 @@
     "job_id": "81394",
     "job_org": "김해시도시개발공사",
     "job_sido": "007015",
-    "published_at": "2026-11-30T23:12:19+00:00"
+    "published_at": "2026-11-30T23:12:19+00:00",
+    "insights": {
+      "views": 238,
+      "likes": 0,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "jobapp-real-1201-2",
