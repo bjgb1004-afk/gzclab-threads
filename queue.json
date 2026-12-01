@@ -6652,7 +6652,14 @@
     "job_id": "81396",
     "job_org": "서초복지돌봄재단",
     "job_sido": "007001",
-    "published_at": "2026-11-30T10:42:45+00:00"
+    "published_at": "2026-11-30T10:42:45+00:00",
+    "insights": {
+      "views": 268,
+      "likes": 1,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "kstock-myreplay",
