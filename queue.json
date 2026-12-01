@@ -6583,7 +6583,14 @@
     "job_id": "81374",
     "job_org": "진안군의료원",
     "job_sido": "007012",
-    "published_at": "2026-11-30T03:38:40+00:00"
+    "published_at": "2026-11-30T03:38:40+00:00",
+    "insights": {
+      "views": 313,
+      "likes": 1,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "winner-2026-11-30",
