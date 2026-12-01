@@ -1,5 +1,5 @@
 {
-  "_collected": "2026-12-01",
+  "_collected": "2026-12-02",
   "hangul-launch": [],
   "hangul-core": [],
   "hangul-d01-charge": [],
@@ -33,5 +33,6 @@
     "폭주, 폭죽, 폭발..."
   ],
   "hangul-d21-offline": [],
-  "hangul-d22-learner": []
+  "hangul-d22-learner": [],
+  "hangul-d23-strategy": []
 }
