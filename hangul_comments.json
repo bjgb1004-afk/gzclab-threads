@@ -1,5 +1,5 @@
 {
-  "_collected": "2026-12-02",
+  "_collected": "2026-12-03",
   "hangul-launch": [],
   "hangul-core": [],
   "hangul-d01-charge": [],
@@ -34,5 +34,6 @@
   ],
   "hangul-d21-offline": [],
   "hangul-d22-learner": [],
-  "hangul-d23-strategy": []
+  "hangul-d23-strategy": [],
+  "hangul-d24-combo": []
 }
