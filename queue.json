@@ -7369,7 +7369,14 @@
     "job_id": "81432",
     "job_org": "서울연구원",
     "job_sido": "007001",
-    "published_at": "2026-12-03T23:08:50+00:00"
+    "published_at": "2026-12-03T23:08:50+00:00",
+    "insights": {
+      "views": 481,
+      "likes": 0,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "jobapp-real-1204-2",
