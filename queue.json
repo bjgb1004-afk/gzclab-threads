@@ -7237,7 +7237,14 @@
     "job_id": "81510",
     "job_org": "김포문화재단",
     "job_sido": "007008",
-    "published_at": "2026-12-03T07:42:10+00:00"
+    "published_at": "2026-12-03T07:42:10+00:00",
+    "insights": {
+      "views": 998,
+      "likes": 3,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "hangul-d25-quiz",
