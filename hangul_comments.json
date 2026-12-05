@@ -1,5 +1,5 @@
 {
-  "_collected": "2026-12-05",
+  "_collected": "2026-12-06",
   "hangul-launch": [],
   "hangul-core": [],
   "hangul-d01-charge": [],
@@ -39,5 +39,6 @@
   "hangul-d25-quiz": [],
   "hangul-fb4": [
     "당연히 없죠"
-  ]
+  ],
+  "hangul-fb5": []
 }
