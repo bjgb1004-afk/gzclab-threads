@@ -1719,35 +1719,40 @@
         "genius": "archimedes",
         "games": [],
         "post_id": "18190282051423559",
-        "posted_at": "2026-11-29T22:08:10+00:00"
+        "posted_at": "2026-11-29T22:08:10+00:00",
+        "result_reply_id": "18027090239722403"
       },
       "tue": {
         "kind": "method",
         "genius": "fibonacci",
         "games": [],
         "post_id": "18119302919332240",
-        "posted_at": "2026-11-30T22:09:35+00:00"
+        "posted_at": "2026-11-30T22:09:35+00:00",
+        "result_reply_id": "18109112111203411"
       },
       "wed": {
         "kind": "method",
         "genius": "pascal",
         "games": [],
         "post_id": "18106350200534284",
-        "posted_at": "2026-12-01T22:11:26+00:00"
+        "posted_at": "2026-12-01T22:11:26+00:00",
+        "result_reply_id": "18104007224552817"
       },
       "thu": {
         "kind": "method",
         "genius": "euler",
         "games": [],
         "post_id": "18115324088218672",
-        "posted_at": "2026-12-02T22:10:50+00:00"
+        "posted_at": "2026-12-02T22:10:50+00:00",
+        "result_reply_id": "18112797773261871"
       },
       "fri": {
         "kind": "method",
         "genius": "gaussian",
         "games": [],
         "post_id": "18320813875303389",
-        "posted_at": "2026-12-03T22:11:21+00:00"
+        "posted_at": "2026-12-03T22:11:21+00:00",
+        "result_reply_id": "18113389153899565"
       },
       "sat": {
         "kind": "store",
@@ -1801,12 +1806,37 @@
           ]
         ],
         "post_id": "18091543643699929",
-        "posted_at": "2026-12-04T22:11:11+00:00"
+        "posted_at": "2026-12-04T22:11:11+00:00",
+        "score": {
+          "best": 2,
+          "best_game": "D",
+          "ranks": [],
+          "total": 3
+        },
+        "result_reply_id": "18001390455020631"
       }
     },
     "stats": {
       "post_id": "18133689520871540",
       "posted_at": "2026-11-29T09:04:23+00:00"
+    },
+    "result": {
+      "numbers": [
+        6,
+        12,
+        16,
+        20,
+        32,
+        41
+      ],
+      "bonus": 18,
+      "post_id": "18094390298247987",
+      "posted_at": "2026-12-05T12:02:12+00:00"
+    },
+    "recipe_result": {
+      "winners": [
+        "archimedes"
+      ]
     }
   }
 }
