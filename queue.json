@@ -7465,7 +7465,14 @@
     "job_id": "81186",
     "job_org": "김해시도시개발공사",
     "job_sido": "007015",
-    "published_at": "2026-12-04T10:39:21+00:00"
+    "published_at": "2026-12-04T10:39:21+00:00",
+    "insights": {
+      "views": 1878,
+      "likes": 4,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "kstock-quickstart",
