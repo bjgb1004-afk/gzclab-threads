@@ -7649,7 +7649,14 @@
     "job_id": "81714",
     "job_org": "경기도의료원",
     "job_sido": "007008",
-    "published_at": "2026-12-05T07:39:54+00:00"
+    "published_at": "2026-12-05T07:39:54+00:00",
+    "insights": {
+      "views": 804,
+      "likes": 0,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "spitto-stock-2026-12-05",
