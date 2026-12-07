@@ -7876,7 +7876,14 @@
     "job_id": "81258",
     "job_org": "밀양시시설관리공단",
     "job_sido": "007015",
-    "published_at": "2026-12-06T07:38:43+00:00"
+    "published_at": "2026-12-06T07:38:43+00:00",
+    "insights": {
+      "views": 1196,
+      "likes": 1,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "reply_mode": "combo",
