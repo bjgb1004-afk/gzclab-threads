@@ -7911,7 +7911,14 @@
     "job_id": "81460",
     "job_org": "강화군복지재단",
     "job_sido": "007004",
-    "published_at": "2026-12-06T10:40:13+00:00"
+    "published_at": "2026-12-06T10:40:13+00:00",
+    "insights": {
+      "views": 3018,
+      "likes": 6,
+      "replies": 1,
+      "reposts": 1,
+      "quotes": 0
+    }
   },
   {
     "id": "kstock-why",
