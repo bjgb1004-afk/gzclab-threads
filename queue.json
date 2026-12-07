@@ -1221,10 +1221,12 @@
   },
   {
     "id": "0924-am",
-    "status": "pending",
+    "status": "published",
     "text": "1236회 1등 11곳 중에 2곳이 서울 도봉구에서 나왔음. 그것도 둘 다 도봉로.\n명당 소문이라는 게 이렇게 시작되는 거 같기도 하고.",
     "link": "https://gzclab.com/lottomap/?c=post",
-    "slot": "am"
+    "slot": "am",
+    "post_id": "18458481922120706",
+    "published_at": "2026-12-07T00:09:41+00:00"
   },
   {
     "id": "0924-pm",
