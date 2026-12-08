@@ -8055,7 +8055,14 @@
     "reply_mode": "replay",
     "post_id": "17891774145487130",
     "date": "2026-12-07",
-    "published_at": "2026-12-07T05:07:39+00:00"
+    "published_at": "2026-12-07T05:07:39+00:00",
+    "insights": {
+      "views": 462,
+      "likes": 1,
+      "replies": 5,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "jobapp-real-1207-3",
@@ -8130,5 +8137,16 @@
     "job_org": "창원문화재단",
     "job_sido": "007015",
     "published_at": "2026-12-08T03:38:42+00:00"
+  },
+  {
+    "id": "winner-2026-12-08",
+    "status": "published",
+    "slot": "winner",
+    "text": "352회 1등 번호. 그 회차에 17.3억원 나왔음.\n05 16 17 20 26 41\n\n이 회차를 빼고 나머지 991회에 돌려보면?\n나머지 991회에선 5등 20번. 다 합쳐 10만원.\n\n자기 번호 6개 댓글에 남겨봐. 똑같이 돌려서 답 달아줌.\n\n1등 번호라고 특별한 게 아님. 그 회차 빼면 아무 번호랑 성적이 같음.\n4시간 지나면 답 못 달 수도 있음.",
+    "link": "https://gzclab.com/lottomap/?c=band",
+    "reply_mode": "replay",
+    "post_id": "18143738896757357",
+    "date": "2026-12-08",
+    "published_at": "2026-12-08T05:10:14+00:00"
   }
 ]
