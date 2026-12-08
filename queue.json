@@ -1233,7 +1233,14 @@
     "link": "https://gzclab.com/lottomap/?c=post",
     "slot": "am",
     "post_id": "18458481922120706",
-    "published_at": "2026-12-07T00:09:41+00:00"
+    "published_at": "2026-12-07T00:09:41+00:00",
+    "insights": {
+      "views": 755,
+      "likes": 0,
+      "replies": 0,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "0924-pm",
@@ -1267,10 +1274,12 @@
   },
   {
     "id": "0925-am",
-    "status": "pending",
+    "status": "published",
     "text": "번호 예측된다는 얘기는 난 안 믿음.\n근데 어느 판매점에서 몇 번 나왔는지는 예측이 아니라 그냥 기록이잖아.\n그것만 지도에 찍어놨다.",
     "link": "https://gzclab.com/lottomap/?c=post",
-    "slot": "am"
+    "slot": "am",
+    "post_id": "18118240141854486",
+    "published_at": "2026-12-08T00:10:34+00:00"
   },
   {
     "id": "0925-pm",
