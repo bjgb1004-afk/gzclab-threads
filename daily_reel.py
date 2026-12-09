@@ -83,7 +83,10 @@ def ball(d, cx, cy, r, n=None):
     d.text((cx - (bb[2] - bb[0]) / 2 - bb[0], cy - (bb[3] - bb[1]) / 2 - bb[1]), t, font=f, fill=col)
 
 
-def frame(lines, nums, opened, scale_last=1.0, label=None, cta=False):
+REPLAY_CTA = ("앱 '놓친 당첨금'에서", "내 번호로 직접 돌려보기", "복권명당 · 구글 플레이")
+
+
+def frame(lines, nums, opened, scale_last=1.0, label=None, cta=False, cta_lines=None):
     im = background()
     d = ImageDraw.Draw(im)
     l1, l2, how = lines
@@ -101,42 +104,67 @@ def frame(lines, nums, opened, scale_last=1.0, label=None, cta=False):
         center(d, BALL_Y + BALL_R + 60, label, C.font(54, "bold"), C.WHITE)
     if cta:
         d.rounded_rectangle([80, 1170, RW - 80, 1530], radius=40, fill=(255, 255, 255))
-        center(d, 1215, "댓글에 '번호'라고 남기면", C.font(66, "black"), C.INK)
-        center(d, 1305, "이번 주 1게임 답글로 줌", C.font(66, "black"), C.BG_BOTTOM)
-        center(d, 1420, "팔로우하면 매일 1게임 올라옴", C.font(44, "bold"), C.MUTED)
+        a, b, c = cta_lines or ("댓글에 '번호'라고 남기면", "이번 주 1게임 답글로 줌", "팔로우하면 매일 1게임 올라옴")
+        center(d, 1215, a, C.font(66, "black"), C.INK)
+        center(d, 1305, b, C.font(66, "black"), C.BG_BOTTOM)
+        center(d, 1420, c, C.font(44, "bold"), C.MUTED)
     return im
 
 
-def build(kind, day, out=None):
-    l1, l2, how, nums, draw_no = today_game(kind, day)
-    lines = (l1, l2, how)
-    out = pathlib.Path(out) if out else OUT / f"daily-{kind}-{day.isoformat()}.mp4"
+def _encode(seq, out):
+    out = pathlib.Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
         td = pathlib.Path(td)
-        seq = []   # (파일, 초)
-
-        def add(im, sec):
-            p = td / f"f{len(seq):03d}.png"
+        files = []
+        for im, sec in seq:
+            p = td / f"f{len(files):03d}.png"
             im.save(p)
-            seq.append((p, sec))
-
-        add(frame(lines, nums, 0, label="번호는 3초 뒤 공개"), HOOK_SEC)
-        for k in range(1, 7):
-            for s in POP:
-                add(frame(lines, nums, k, s), 1 / FPS)
-            add(frame(lines, nums, k), STEP_SEC - len(POP) / FPS)
-        add(frame(lines, nums, 6, label="오늘의 1게임"), HOLD_SEC)
-        add(frame(lines, nums, 6, label="오늘의 1게임", cta=True), CTA_SEC)
+            files.append((p, sec))
         lst = td / "list.txt"
-        body = "".join(f"file '{p}'\nduration {sec:.4f}\n" for p, sec in seq) + f"file '{seq[-1][0]}'\n"
+        body = "".join(f"file '{p}'\nduration {sec:.4f}\n" for p, sec in files) + f"file '{files[-1][0]}'\n"
         lst.write_text(body, encoding="utf-8")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
                         "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
                         "-vf", f"fps={FPS},format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
                         "-c:a", "aac", "-b:a", "96k", "-shortest", "-movflags", "+faststart", str(out)],
                        check=True, capture_output=True)
-    return out, nums, draw_no
+    return out
+
+
+def _scenes(lines, nums, label_hook, label_hold, cta_lines=None):
+    """훅 → 공 6개 차례로 → 멈춤 → 행동 유도. (프레임, 초) 목록."""
+    seq = [(frame(lines, nums, 0, label=label_hook), HOOK_SEC)]
+    for k in range(1, 7):
+        for s in POP:
+            seq.append((frame(lines, nums, k, s), 1 / FPS))
+        seq.append((frame(lines, nums, k), STEP_SEC - len(POP) / FPS))
+    seq.append((frame(lines, nums, 6, label=label_hold), HOLD_SEC))
+    seq.append((frame(lines, nums, 6, label=label_hold, cta=True, cta_lines=cta_lines), CTA_SEC))
+    return seq
+
+
+def build(kind, day, out=None):
+    l1, l2, how, nums, draw_no = today_game(kind, day)
+    out = pathlib.Path(out) if out else OUT / f"daily-{kind}-{day.isoformat()}.mp4"
+    seq = _scenes((l1, l2, how), nums, "번호는 3초 뒤 공개", "오늘의 1게임")
+    return _encode(seq, out), nums, draw_no
+
+
+def build_replay(day, draws, out=None):
+    """1등 번호 되짚어보기 릴스. 그날 고른 회차의 번호를 화면에 직접 그린다.
+
+    예전엔 534회를 누르는 앱 녹화 영상을 매일 썼다 — 캡션만 바뀌고 영상은 날마다 똑같았다
+    (2026-12-09 유저 제보). 번호·금액·결과를 모두 그날 회차 값으로 그린다.
+    """
+    import replay as rp
+    w = rp.winner_replay(day.isoformat(), draws)
+    lines = (f"{w['draw_no']}회 1등 번호", f"그 회차에 {w['own_prize'] / 100000000:.1f}억원",
+             f"이 회차를 빼고 나머지 {w['res']['draws']}회에 돌려보면?")
+    out = pathlib.Path(out) if out else OUT / f"daily-replay-{day.isoformat()}.mp4"
+    seq = _scenes(lines, w["numbers"], "번호는 3초 뒤 공개",
+                  f"이 회차를 빼면 {rp.won(w['res']['gross'])}", REPLAY_CTA)
+    return _encode(seq, out), w["numbers"], w["draw_no"]
 
 
 def total_sec():

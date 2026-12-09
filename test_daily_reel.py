@@ -114,3 +114,20 @@ def test_username_from_field_and_diagnostics():
     assert sent == ["c9/replies"]
     seen = st["comments"]["seen"]["genius-2026-11-06"]
     assert seen["returned"] == 1 and seen["comments_count"] == 1
+
+
+def test_replay_reel_draws_each_days_winner(monkeypatch):
+    """릴스 영상이 날마다 같던 건(534회 녹화 고정) 되돌리지 않는다: 번호·회차를 그날 값으로 그린다."""
+    import datetime
+    import replay as rp
+    drawn = []
+    monkeypatch.setattr(dr, "_encode", lambda seq, out: drawn.append(len(seq)) or out)
+    def fake(date_key, draws, start_round=1):
+        n = int(date_key[-2:])
+        return {"draw_no": n, "numbers": [1, 2, 3, 4, 5, n], "own_prize": 2_000_000_000,
+                "res": {"draws": 100, "gross": 5000}}
+    monkeypatch.setattr(rp, "winner_replay", fake)
+    a = dr.build_replay(datetime.date(2026, 12, 10), [])
+    b = dr.build_replay(datetime.date(2026, 12, 11), [])
+    assert (a[1], a[2]) != (b[1], b[2])
+    assert drawn and "daily-replay-2026-12-10" in str(a[0]) and "daily-replay-2026-12-11" in str(b[0])

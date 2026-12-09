@@ -353,8 +353,12 @@ def run_auto(now, dry=False):
             continue
         try:
             # 번호 주는 릴스(천재·번호대)는 화면에 그날 번호를 직접 그린다. 놓친 당첨금은 앱 녹화 영상.
-            video_path = (daily_reel.build(kind, day)[0] if kind in daily_reel.KINDS
-                          else reel.build_for(kind, day, draws=draws))
+            if kind in daily_reel.KINDS:
+                video_path = daily_reel.build(kind, day)[0]
+            elif kind == "replay":
+                video_path = daily_reel.build_replay(day, draws)[0]   # 그날 회차를 화면에 직접 그림
+            else:
+                video_path = reel.build_for(kind, day, draws=draws)
             release_id = ensure_release()
             asset = upload_reel_asset(release_id, video_path)
             try:
