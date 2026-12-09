@@ -8275,7 +8275,14 @@
     "job_id": "81577",
     "job_org": "재단법인 울주문화재단",
     "job_sido": "007007",
-    "published_at": "2026-12-08T13:11:56+00:00"
+    "published_at": "2026-12-08T13:11:56+00:00",
+    "insights": {
+      "views": 143,
+      "likes": 0,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "reply_mode": "combo",
