@@ -8311,7 +8311,14 @@
     "job_id": "81493",
     "job_org": "재단법인 경북연구원",
     "job_sido": "007014",
-    "published_at": "2026-12-08T23:10:56+00:00"
+    "published_at": "2026-12-08T23:10:56+00:00",
+    "insights": {
+      "views": 290,
+      "likes": 1,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "jobapp-real-1209-2",
