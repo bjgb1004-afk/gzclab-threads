@@ -1313,10 +1313,12 @@
   },
   {
     "id": "0926-am",
-    "status": "pending",
+    "status": "published",
     "text": "소문난 명당이랑 실제로 1등 많이 나온 집이 다른 경우 생각보다 많음.\n기록 놓고 보면 바로 보임.",
     "link": "https://gzclab.com/lottomap/?c=post",
-    "slot": "am"
+    "slot": "am",
+    "post_id": "18052716329821040",
+    "published_at": "2026-12-09T00:07:47+00:00"
   },
   {
     "id": "0926-pm",
