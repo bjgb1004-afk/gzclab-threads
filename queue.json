@@ -8349,7 +8349,14 @@
     "reply_mode": "replay",
     "post_id": "18151337429520795",
     "date": "2026-12-09",
-    "published_at": "2026-12-09T05:10:24+00:00"
+    "published_at": "2026-12-09T05:10:24+00:00",
+    "insights": {
+      "views": 443,
+      "likes": 6,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "jobapp-real-1209-3",
