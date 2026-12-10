@@ -8420,7 +8420,14 @@
     "job_id": "81991",
     "job_org": "중구시설관리공단",
     "job_sido": "007001",
-    "published_at": "2026-12-09T13:10:13+00:00"
+    "published_at": "2026-12-09T13:10:13+00:00",
+    "insights": {
+      "views": 107,
+      "likes": 0,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "reply_mode": "combo",
