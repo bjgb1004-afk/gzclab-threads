@@ -5638,5 +5638,20 @@
     ],
     "reply_id": "17894862249622607",
     "created_at": "2026-12-11T08:06:43+00:00"
+  },
+  {
+    "draw": 1254,
+    "recipe": "gaussian",
+    "username": "songdaeseongsong",
+    "numbers": [
+      6,
+      7,
+      17,
+      31,
+      39,
+      44
+    ],
+    "reply_id": "17915970963604527",
+    "created_at": "2026-12-11T09:33:46+00:00"
   }
 ]
