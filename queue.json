@@ -8873,7 +8873,14 @@
     "job_id": "82081",
     "job_org": "세종도시교통공사",
     "job_sido": "007017",
-    "published_at": "2026-12-12T23:09:40+00:00"
+    "published_at": "2026-12-12T23:09:40+00:00",
+    "insights": {
+      "views": 572,
+      "likes": 1,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "reply_mode": "combo",
