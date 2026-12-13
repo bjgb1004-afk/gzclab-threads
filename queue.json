@@ -8855,7 +8855,14 @@
     "job_id": "82028",
     "job_org": "서초여성일자리주식회사",
     "job_sido": "007001",
-    "published_at": "2026-12-12T13:11:20+00:00"
+    "published_at": "2026-12-12T13:11:20+00:00",
+    "insights": {
+      "views": 115,
+      "likes": 0,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "jobapp-real-1213-1",
