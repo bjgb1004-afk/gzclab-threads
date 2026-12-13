@@ -1955,7 +1955,12 @@
     },
     "stats": {
       "post_id": "17969640120249141",
-      "posted_at": "2026-12-06T09:01:11+00:00"
+      "posted_at": "2026-12-06T09:01:11+00:00",
+      "grade_post_id": "18173423068475920",
+      "grade_result": {
+        "games": 25,
+        "ranks": {}
+      }
     },
     "result": {
       "numbers": [
