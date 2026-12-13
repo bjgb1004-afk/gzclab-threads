@@ -1,0 +1,137 @@
+"""Self-check: run `python test_hotdeal.py`. 네트워크 없음, 프레임워크 없음."""
+
+import datetime
+import json
+import os
+import pathlib
+import tempfile
+
+import hotdeal
+import publish
+
+KST = hotdeal.KST
+NOW = datetime.datetime(2026, 12, 13, 4, 0, tzinfo=datetime.timezone.utc)  # KST 13:00
+
+os.environ["HOTDEAL_THREADS_TOKEN"] = "fake-hotdeal"
+os.environ["HOTDEAL_USERNAME"] = "achoehot"
+
+
+def run_once(items, account="achoehot", dry=False):
+    tmp = pathlib.Path(tempfile.mkdtemp()) / "hotdeal.json"
+    tmp.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+    hotdeal.QUEUE = tmp
+
+    calls = []
+    publish.me = lambda token=None: {"username": account, "id": "1"}
+    publish.publish = lambda text, reply_to=None, token=None: (
+        calls.append((text, reply_to, token)) or "pid-1")
+    publish.telegram = lambda text: calls.append(("telegram", text, None))
+
+    code = hotdeal.run_auto(NOW, dry=dry)
+    return code, calls, json.loads(tmp.read_text(encoding="utf-8"))
+
+
+# 광고 표기가 자동으로 첫 줄에 붙고, 링크는 본문이 아니라 첫 댓글로 나간다
+code, calls, q = run_once([{"id": "hd-1", "status": "pending", "text": "에어팟 최저가", "link": "https://x"}])
+assert code == 0, code
+body, reply_to, tok = calls[0]
+assert body.startswith(hotdeal.DISCLOSURE), body
+assert "에어팟 최저가" in body and "https://x" not in body, body   # 링크는 본문에 없다
+assert tok == "fake-hotdeal", tok                                   # gzclab 토큰이 아니다
+assert calls[1][:2] == (f"{hotdeal.REPLY_LEAD}\nhttps://x", "pid-1"), calls
+assert q[0]["status"] == "published" and q[0]["post_id"] == "pid-1", q
+
+# 광고 표기는 확정형이다. "받을 수 있" 같은 조건부가 들어가면 안 된다
+assert "받을 수 있" not in hotdeal.DISCLOSURE, hotdeal.DISCLOSURE
+
+# G마켓 링크면 큐레이터 고지문이 본문 끝에 붙는다. 쿠팡 링크에는 붙지 않는다
+GM = hotdeal.NOTICES["gmarket"]
+code, calls, q = run_once([{"id": "hd-gm", "status": "pending", "text": "G마켓 특가",
+                           "link": "https://link.gmarket.co.kr/abc"}])
+assert calls[0][0].startswith(hotdeal.DISCLOSURE) and calls[0][0].endswith(GM), calls[0][0]
+code, calls, _ = run_once([{"id": "hd-cp", "status": "pending", "text": "쿠팡 특가",
+                            "link": "https://link.coupang.com/abc"}])
+assert GM not in calls[0][0], calls[0][0]
+
+# 고지문을 직접 써둔 글에 두 번 붙이지 않는다
+code, calls, _ = run_once([{"id": "hd-gm2", "status": "pending", "text": f"G마켓 특가\n\n{GM}",
+                            "link": "https://link.gmarket.co.kr/abc"}])
+assert calls[0][0].count(GM) == 1, calls[0][0]
+
+# 어느 주소를 G마켓으로 볼지. 대소문자·주소 모양이 달라도 같게 본다
+assert hotdeal.notice_for("https://ITEM.Gmarket.co.kr/x") == GM
+assert hotdeal.notice_for("https://link.coupang.com/x") == ""
+assert hotdeal.notice_for(None) == ""
+
+# 중복 비교는 고지문을 뗀 본문으로 한다 — 발행본(고지문 붙음)과 큐 원문(없음)이 같아야 한다
+code, calls, q = run_once([
+    {"id": "hd-gm-old", "status": "published", "text": f"{hotdeal.DISCLOSURE}\n\nG마켓 특가\n\n{GM}",
+     "link": "https://link.gmarket.co.kr/abc"},
+    {"id": "hd-gm-new", "status": "pending", "text": "G마켓 특가", "link": "https://link.gmarket.co.kr/abc"},
+])
+assert [c for c in calls if c[0] != "telegram"] == [], calls
+assert q[1]["status"] == "skipped", q
+
+# 글에 이미 표기를 직접 썼으면 두 번 붙이지 않는다
+code, calls, _ = run_once([{"id": "hd-2", "status": "pending",
+                            "text": "광고 · 수수료를 받습니다\n\n본문"}])
+assert calls[0][0].count("광고") == 1, calls[0][0]
+
+# 표기가 깨지면(표기 문구를 잘못 고친 경우) 발행하지 않는다
+orig = hotdeal.DISCLOSURE
+hotdeal.DISCLOSURE = "협찬 아님"
+try:
+    run_once([{"id": "hd-3", "status": "pending", "text": "본문"}])
+    raise AssertionError("광고 표기 없이 발행되면 안 된다")
+except RuntimeError as e:
+    assert "광고 표기 없음" in str(e), e
+hotdeal.DISCLOSURE = orig
+
+# 토큰이 다른 계정(gzclab)이면 멈춘다 — 핫딜 글이 gzclab에 올라가지 않게
+try:
+    run_once([{"id": "hd-4", "status": "pending", "text": "본문"}], account="gzclab")
+    raise AssertionError("계정이 달라도 발행되면 안 된다")
+except RuntimeError as e:
+    assert "계정 불일치" in str(e), e
+
+# 중복: 같은 본문·링크가 이미 published면 올리지 않고 skipped로 적는다
+code, calls, q = run_once([
+    {"id": "hd-old", "status": "published", "text": f"{hotdeal.DISCLOSURE}\n\n에어팟", "link": "https://x"},
+    {"id": "hd-new", "status": "pending", "text": "에어팟", "link": "https://x"},
+])
+assert [c for c in calls if c[0] != "telegram"] == [], calls
+assert q[1]["status"] == "skipped" and "중복" in q[1]["skipped_reason"], q
+
+# 중복: id가 같으면 본문이 달라도 올리지 않는다
+code, calls, q = run_once([
+    {"id": "hd-same", "status": "published", "text": "먼저 나간 글"},
+    {"id": "hd-same", "status": "pending", "text": "다른 본문"},
+])
+assert q[1]["status"] == "skipped", q
+
+# 발행 시각 전이면 아무것도 하지 않는다. draft도 건드리지 않는다
+code, calls, q = run_once([
+    {"id": "hd-later", "status": "pending", "at": "2026-12-13T23:00:00+09:00", "text": "나중"},
+    {"id": "hd-draft", "status": "draft", "text": "초안"},
+])
+assert [c for c in calls if c[0] != "telegram"] == [], calls
+assert q[0]["status"] == "pending" and q[1]["status"] == "draft", q
+
+# 시각이 지난 글 중 at이 가장 이른 것부터. 한 번에 한 글만
+code, calls, q = run_once([
+    {"id": "hd-b", "status": "pending", "at": "2026-12-13T11:00:00+09:00", "text": "두번째"},
+    {"id": "hd-a", "status": "pending", "at": "2026-12-13T09:00:00+09:00", "text": "첫번째"},
+])
+assert "첫번째" in calls[0][0], calls
+assert q[0]["status"] == "pending", q
+
+# --dry: 토큰이 있어도 아무것도 올리지 않는다
+code, calls, q = run_once([{"id": "hd-d", "status": "pending", "text": "본문", "link": "https://x"}], dry=True)
+assert [c for c in calls if c[0] != "telegram"] == [], calls
+assert q[0]["status"] == "pending", q
+
+# 저장소에 들어 있는 hotdeal.json은 그대로 두면 아무것도 발행하지 않는다(전부 draft)
+real = json.loads(pathlib.Path(__file__).with_name("hotdeal.json").read_text(encoding="utf-8"))
+assert hotdeal.due(real, NOW) is None, "예시 글이 발행 대상이 되면 안 된다"
+
+print("ok")

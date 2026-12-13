@@ -38,8 +38,37 @@ def api(path, params):
         raise RuntimeError(f"{path} {e.code}: {e.read().decode(errors='replace')[:400]}") from None
 
 
-def publish(text, reply_to=None):
-    params = {"media_type": "TEXT", "text": text, "access_token": TOKEN}
+def get(path, params):
+    qs = urllib.parse.urlencode(params)
+    try:
+        with urllib.request.urlopen(f"{API}/{path}?{qs}", timeout=30) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"{path} {e.code}: {e.read().decode(errors='replace')[:400]}") from None
+
+
+def me(token=None):
+    """토큰이 어느 계정에 붙었는지. `python publish.py --check` (토큰 값은 찍지 않는다)"""
+    return get("me", {"fields": "id,username", "access_token": token or TOKEN})
+
+
+def assert_account(expected, token=None):
+    """토큰의 계정이 expected가 아니면 발행 전에 멈춘다.
+
+    계정이 둘(gzclab·아최핫)이면 시크릿을 바꿔 넣는 사고가 언젠가 난다. 핫딜·광고 글이
+    gzclab에 올라가면 지울 수는 있어도 본 사람은 되돌릴 수 없다 — 그래서 올리기 전에 묻는다.
+    """
+    got = (me(token) or {}).get("username")
+    want = expected.lstrip("@")
+    if got != want:
+        raise RuntimeError(f"계정 불일치: 토큰은 @{got}, 기대한 계정은 @{want} — 발행 중단")
+    return got
+
+
+def publish(text, reply_to=None, token=None):
+    """token을 주면 그 계정으로 올린다(아최핫). 안 주면 모듈 TOKEN = gzclab."""
+    tok = token or TOKEN
+    params = {"media_type": "TEXT", "text": text, "access_token": tok}
     if reply_to:
         params["reply_to_id"] = reply_to
     container = api("me/threads", params)["id"]
@@ -49,7 +78,7 @@ def publish(text, reply_to=None):
     for wait in (5, 20, 40):
         time.sleep(wait)
         try:
-            return api("me/threads_publish", {"creation_id": container, "access_token": TOKEN})["id"]
+            return api("me/threads_publish", {"creation_id": container, "access_token": tok})["id"]
         except RuntimeError as e:
             if "4279009" not in str(e):
                 raise
@@ -95,6 +124,10 @@ def current_slot():
 
 
 def main():
+    # 선택 안전장치: THREADS_USERNAME을 넣어두면 THREADS_TOKEN이 gzclab 것이 아닐 때 멈춘다.
+    # 안 넣으면 확인하지 않는다(기존 동작 그대로).
+    if os.environ.get("THREADS_USERNAME"):
+        assert_account(os.environ["THREADS_USERNAME"])
     queue = json.loads(QUEUE.read_text(encoding="utf-8"))
     # 잡담 글(auto/talk)은 더 내보내지 않는다(2026-11-08 유저 결정). 큐에 남은 재고도 고르지 않는다.
     pending = [p for p in queue if p.get("status") == "pending"
@@ -148,5 +181,8 @@ if __name__ == "__main__":
     TOKEN = os.environ.get("THREADS_TOKEN")
     if not TOKEN:
         print("THREADS_TOKEN 미설정 — 발급 전까지 아무것도 하지 않음", file=sys.stderr)
+        sys.exit(0)
+    if "--check" in sys.argv:
+        print(json.dumps(me(), ensure_ascii=False))
         sys.exit(0)
     sys.exit(main())

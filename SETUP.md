@@ -15,7 +15,7 @@ public 저장소라 Actions 분은 무제한이다.
   각 단계는 원래 멱등이라 5분마다 불려도 한 번씩만 나간다.
 - `queue.json` — 발행 대기열. 위에서부터 순서대로 나간다. `status`는 `pending` / `published` / `skipped`.
 - `publish.py` — 큐에서 하나 꺼내 발행. 표준 라이브러리만 쓴다(설치할 의존성 없음).
-- `.github/workflows/refresh-token.yml` — 매주 일요일 스레드·인스타 토큰 갱신(각 60일 만료 대비).
+- `.github/workflows/refresh-token.yml` — 매주 일요일 스레드(gzclab·아최핫)·인스타 토큰 갱신(각 60일 만료 대비).
 - `collect_insights.py` — 발행 24시간 지난 글의 조회·좋아요·댓글 수집.
 - `auto_reply.py` — 댓글에 달린 지역명을 읽어 그 동네 TOP3를 답글로 단다.
 - `bake_replies.py` + `district_replies.json` — 구별 답글 문장을 미리 구워둔 것.
@@ -91,6 +91,52 @@ public 저장소라 Actions 분은 무제한이다.
 > (URL 끝에 `/edit`)로 들어가야 바꿀 수 있다. 목록에서 고를 것은 설명이
 > "Manage Actions repository secrets"인 `Secrets` — `Dependabot secrets`,
 > `Codespaces secrets`, `Secret scanning alerts`는 다른 것이다.
+
+## 2-2. 아최핫 계정 (핫딜·파트너스, `hotdeal.py`)
+
+gzclab과 **같은 Meta 앱**을 쓸 수 있다. 앱에 아최핫을 Threads 테스터로 추가하고 계정에서
+수락하면, 토큰 생성기 목록에 아최핫 줄이 생긴다. 앱을 새로 만들 필요 없다.
+
+| 시크릿 | 값 |
+| --- | --- |
+| `HOTDEAL_THREADS_TOKEN` | 아최핫 장기 토큰. gzclab의 `THREADS_TOKEN`과 별개 |
+| `HOTDEAL_USERNAME` | 아최핫 핸들(@ 없이). 토큰 계정이 이 이름이 아니면 발행을 멈춘다 |
+
+둘 중 하나라도 없으면 아최핫 단계만 건너뛰고 gzclab 파이프라인은 그대로 돈다.
+
+발급·등록은 `setup_hotdeal_token.py`가 한다. 토큰 값은 화면·로그·파일에 남지 않고
+`gh secret set`의 표준입력으로만 흘러간다.
+
+```
+python setup_hotdeal_token.py --paste                                     # 토큰 생성기 (권장)
+python setup_hotdeal_token.py --redirect https://gzclab.com/threads-callback   # 인증 창
+python setup_hotdeal_token.py --selftest                                  # 네트워크 없이 점검
+```
+
+> 스코프는 `threads_basic,threads_content_publish,threads_manage_replies`가 기본이다
+> (링크를 첫 댓글로 달려면 필요). 아최핫에도 나중에 자동답글·조회수 수집을 붙일 거면
+> `--scopes`로 `threads_read_replies,threads_manage_insights`를 같이 받아두면 재인증이 없다.
+>
+> 인증 창 방식은 리디렉션 주소가 앱에 등록돼 있어야 한다. 등록 여부는 로그인 전에는
+> 확인할 수 없고(인증 창이 로그인 페이지로 먼저 넘어간다), API로도 읽을 수 없다.
+> `error_code 4476001`이 나오면 붙들지 말고 `--paste`를 쓸 것 — gzclab 토큰도 그렇게 받았다.
+
+> **토큰 만료 60일.** gzclab 토큰과 같이 `refresh-token.yml`이 매주 일요일 갱신한다
+> (같은 Threads API라 같은 스텝에서 시크릿 이름만 바꿔가며 돈다). 아최핫 갱신만 실패해도
+> 텔레그램 알림이 오고 잡은 빨간불로 끝나지만, gzclab 토큰 갱신분은 그대로 저장된다.
+
+### 광고 표기와 제공처 고지문
+
+첫 줄에 `광고 · 링크로 구매 시 수수료를 받아요.`가 자동으로 붙는다. "받을 수 있어요" 같은
+조건부로 쓰지 않는다 — 실제로 받는 구조이고, 공정위 추천·보증 심사지침이 요구하는 건
+'경제적 대가를 받는다'는 사실까지다.
+
+링크 주소에 `gmarket`이 들어 있으면 **G마켓 큐레이터 고지문**이 본문 끝에 한 줄 더 붙는다
+(`hotdeal.py`의 `NOTICES` 표). 제공처가 늘거나 요구 문구가 바뀌면 그 표만 고치면 된다 —
+본문 생성·중복 비교·발행 전 검사가 전부 같은 표를 본다. 표기나 고지문이 빠지면 발행하지 않고
+에러로 멈춘다.
+
+링크 댓글·중복 방지 규칙은 `hotdeal.py` 맨 위 설명에 있다. 큐는 `hotdeal.json`.
 
 ## 2-1. 인스타그램 (`instagram_publish.py`)
 

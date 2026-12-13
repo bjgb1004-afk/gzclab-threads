@@ -21,6 +21,7 @@ import collect_insights
 import gen_draw_post
 import gen_posts
 import hangul_promo
+import hotdeal
 import lotto_picks
 import midweek
 import publish
@@ -173,6 +174,10 @@ def main():
     # 차단을 당한 적이 있다). 자격정보가 없으면 아무 말 없이 건너뛴다.
     if os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_ANON_KEY"):
         step("spitto", lambda: spitto.run_auto(now, dry=False))
+    # 아최핫(핫딜·파트너스) 계정. 토큰/계정 이름이 없으면 아무 말 없이 건너뛴다 —
+    # gzclab만 돌려도 되게. 발행 전에 토큰 계정을 확인하므로 gzclab에 올라갈 길이 없다.
+    if os.environ.get("HOTDEAL_THREADS_TOKEN"):
+        step("hotdeal", lambda: hotdeal.run_auto(now, dry=False))
     step("reply", auto_reply.main)
     step("insights", collect_insights.main)
     # 1회용(2026-11-07 유저 질문): 1249회 흐름 정리·중간 점검 댓글 번호 미리 채점. 글은 올리지 않는다.
