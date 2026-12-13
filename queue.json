@@ -8748,7 +8748,14 @@
     "reply_mode": "replay",
     "post_id": "17925001851241070",
     "date": "2026-12-12",
-    "published_at": "2026-12-12T01:12:10+00:00"
+    "published_at": "2026-12-12T01:12:10+00:00",
+    "insights": {
+      "views": 615,
+      "likes": 0,
+      "replies": 6,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "jobapp-real-1212-2",
