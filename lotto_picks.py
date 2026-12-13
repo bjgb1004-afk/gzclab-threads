@@ -759,7 +759,7 @@ def grade_hook(draw_no, games, winners):
     읽히고, 바로 아래 "0개 67명"이 먼저 나와서 대부분 꽝이라는 인상만 남았다(조회 745).
     """
     if not winners:
-        return f"{draw_no}회는 댓글 번호 {len(games)}게임 전부 꽝이었습니다. 숨기지 않고 올립니다."
+        return f"{draw_no}회 흐름 정리 글 댓글 {len(games)}게임은 전부 꽝이었습니다. 숨기지 않고 올립니다. (다른 글 댓글 번호는 결과 글에서 따로 채점)"
     best = min(winners)
     n = len(winners[best])
     who = f"{best}등 {n}명" if n > 1 else f"{best}등"
