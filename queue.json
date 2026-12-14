@@ -8933,7 +8933,14 @@
     "reply_mode": "replay",
     "post_id": "17957909415296621",
     "date": "2026-12-13",
-    "published_at": "2026-12-13T05:09:07+00:00"
+    "published_at": "2026-12-13T05:09:07+00:00",
+    "insights": {
+      "views": 0,
+      "likes": 1,
+      "replies": 3,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "jobapp-real-1213-3",
