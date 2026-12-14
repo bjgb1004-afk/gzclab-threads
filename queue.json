@@ -8986,7 +8986,14 @@
     "job_id": "81829",
     "job_org": "충북학사",
     "job_sido": "007010",
-    "published_at": "2026-12-13T10:41:50+00:00"
+    "published_at": "2026-12-13T10:41:50+00:00",
+    "insights": {
+      "views": 898,
+      "likes": 0,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "jobapp-real-1213-5",
