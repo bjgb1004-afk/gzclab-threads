@@ -164,11 +164,20 @@ code, calls, q = run_once(items + [{"id": "hd-ready", "status": "pending", "text
 posts = [c for c in calls if c[0] != "telegram"]
 assert "준비됨" in posts[0][0], calls
 
-# opentalk가 있으면 발행 뒤 오픈톡용 글을 텔레그램으로 보낸다(표기 첫 줄 + 링크 포함)
+# 발행되면 오픈톡에 붙여 넣을 글이 텔레그램으로 온다: 안내 한 통 + 복사용 본문 한 통
 code, calls, q = run_once([{"id": "hd-ot", "status": "pending", "partner": "toss",
                             "text": "본문", "opentalk": "기저귀 특가 떴어요", "link": "https://toss.im/_m/z"}])
-ot = [c[1] for c in calls if c[0] == "telegram" and "오픈톡" in c[1]]
-assert ot and TOSS in ot[0] and "https://toss.im/_m/z" in ot[0] and "기저귀 특가" in ot[0], calls
+tg = [c[1] for c in calls if c[0] == "telegram"]
+i = next(n for n, t in enumerate(tg) if t.startswith("💬 오픈톡에 붙여 넣기"))
+assert tg[i + 1] == f"{TOSS}\n\n기저귀 특가 떴어요\nhttps://toss.im/_m/z", tg
+# opentalk를 안 적어도 스레드 본문으로 보낸다(가격 줄 포함). false면 안 보낸다
+code, calls, q = run_once([{"id": "hd-ot2", "status": "pending", "partner": "toss", "usual": 10000, "price": 7000,
+                            "text": "기저귀 또 사야죠?\n○○ 기저귀\n어디서 사세요?", "link": "https://toss.im/_m/y"}])
+tg = [c[1] for c in calls if c[0] == "telegram"]
+assert tg[-1] == (f"{TOSS}\n\n기저귀 또 사야죠?\n○○ 기저귀\n10,000원 → 7,000원 (30% 할인)\n"
+                  "https://toss.im/_m/y\n\n어디서 사세요?"), tg
+code, calls, q = run_once([{"id": "hd-ot3", "status": "pending", "text": "x", "link": "https://x", "opentalk": False}])
+assert not any("오픈톡" in c[1] for c in calls if c[0] == "telegram"), calls
 
 print("ok")
 
@@ -177,9 +186,10 @@ assert hotdeal.body(f"{hotdeal.DISCLOSURE}\n\n에어팟\n상세") == hotdeal.bod
 # 고지문이 3줄째 아래로 밀려 있으면 표기로 치지 않는다('더 보기'에 가려질 수 있음)
 assert not hotdeal.has_disclosure(f"후킹\n둘째 줄\n{hotdeal.DISCLOSURE}")
 assert hotdeal.has_disclosure(f"{GM}\n\n후킹")
-# 오픈톡 글도 같은 틀
-m = hotdeal.opentalk_message({"partner": "toss", "opentalk": "물티슈 50% 할인\n오늘만", "link": "https://toss.im/_m/a"})
-assert m.endswith(f"{TOSS}\n\n물티슈 50% 할인\n오늘만\n\nhttps://toss.im/_m/a"), m
+# 오픈톡 글도 같은 틀(링크는 첫 댓글 설정이어도 오픈톡에선 본문 안)
+m = hotdeal.opentalk_text({"partner": "toss", "text": "x", "opentalk": "물티슈 50% 할인\n오늘만",
+                           "link": "https://toss.im/_m/a", "link_in": "reply"})
+assert m == f"{TOSS}\n\n물티슈 50% 할인\n오늘만\nhttps://toss.im/_m/a", m
 # 지비님 틀: 고지문 / 후킹 / 상품·가격 / 링크 / 질문. 사진이 있으면 같이 올라간다
 code, calls, q = run_once([{"id": "hd-full", "status": "pending", "partner": "toss",
     "text": "애 키우면 물티슈 한 달에 몇 박스 쓰세요?\n\n○○ 물티슈 100매 20팩\n19,900원 (평소 27,000원)\n\n다들 어디서 사세요?",

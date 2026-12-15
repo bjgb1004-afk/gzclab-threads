@@ -28,7 +28,7 @@ gzclab과 공유하는 것: publish.api/publish/telegram. 컨테이너 전파 �
    "reply": "구매 링크:",               (선택) 첫 댓글 첫 줄. 없으면 기본 문구
    "partner": "toss",                  (선택) toss|gmarket|coupang. 있으면 링크가 생길 때까지 안 나간다
    "taca_id": 56322313,                (토스) 상품 주소 .../t/{숫자}. toss_link.py가 이걸로 link를 채운다
-   "opentalk": "오픈톡용 짧은 글",       (선택) 발행 뒤 텔레그램으로 보내 준다. 오픈톡은 사람이 붙여 넣는다
+   "opentalk": "오픈톡용 짧은 글",       (선택) 없으면 스레드 본문 그대로. false면 안 보낸다
    "status": "pending"}                draft면 손대지 않는다(초안 보관용)
 
 손으로 확인: python hotdeal.py --dry     다음에 나갈 글과 첫 댓글만 보여준다(발행 안 함)
@@ -274,6 +274,9 @@ def run_auto(now, dry=False):
         publish.telegram(f"❌ 아최핫 발행 실패\n{post['id']}\n{e}")
         raise
 
+    # 오픈톡 글은 원문으로 만든다. 아래에서 text를 발행본으로 바꾸면 가격 줄·링크가 두 번 들어간다.
+    paste = opentalk_text(post) if post.get("opentalk") is not False else None
+
     # 본문 성공을 먼저 적는다. 댓글에서 죽었을 때 pending으로 남기면 다음 실행이 또 올린다.
     post["status"] = "published"
     post["text"] = text
@@ -292,17 +295,20 @@ def run_auto(now, dry=False):
 
     left = sum(1 for p in queue if p.get("status") == "pending")
     publish.telegram(f"🛒 아최핫 발행됨 ({post['id']})\n남은 큐: {left}개")
-    if post.get("opentalk"):
-        publish.telegram(opentalk_message(post))
+    # 오픈톡은 공식 자동 게시 방법이 없다(카카오 데브톡 답변, 매크로는 운영정책상 계정 제한 위험).
+    # 그래서 딜 글이 나갈 때마다 붙여 넣을 글을 텔레그램으로 보낸다(지비님 결정, 2026-12-15).
+    # 안내와 본문을 두 메시지로 나눈다 — 본문 메시지만 길게 눌러 복사하면 그대로 붙여 넣을 수 있게.
+    if paste:
+        publish.telegram(f"💬 오픈톡에 붙여 넣기 ({post['id']}) — 바로 아래 메시지를 길게 눌러 복사")
+        publish.telegram(paste)
     return 0
 
 
-def opentalk_message(post):
-    """오픈톡에 그대로 붙여 넣을 글. 카카오 오픈톡은 공식 자동 게시 방법이 없어 사람이 붙인다."""
-    text = compose(post["opentalk"], disclosure_for(partner_of(post), post.get("link")))
-    if post.get("link"):
-        text += f"\n\n{post['link']}"
-    return "💬 오픈톡에 붙여 넣기 (아래 전부 복사)\n\n" + text
+def opentalk_text(post):
+    """오픈톡에 그대로 붙여 넣을 한 덩어리. 고지문 맨 위·가격 줄·링크까지 스레드 글과 같은 틀.
+    opentalk가 따로 있으면 그 글로, 없으면 스레드 본문으로 만든다. 링크는 늘 본문 안."""
+    base = post.get("opentalk") if isinstance(post.get("opentalk"), str) and post["opentalk"].strip() else post["text"]
+    return build({**post, "text": base, "link_in": None})
 
 
 def warn_missing_links(queue, now):
