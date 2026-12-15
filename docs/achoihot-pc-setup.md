@@ -3,26 +3,32 @@
 집 PC(C:\Users\pc\Desktop\ideabox\gzclab-threads)에서 30분마다 `run_toss_link.ps1`이 돌아
 hotdeal.json의 토스 글에 쉐어링크를 채우고 푸시한다. 발행은 지금처럼 GitHub Actions(tick.yml)가 한다.
 
-## 0. 먼저 지비님이 하는 것
+## 0. 지비님이 이미 한 것 (2026-12-15)
 
-- 토스 쉐어링크 가입 승인(영업일 2일) 뒤 활동 채널 등록(스레드 @superdad.hotdeal, 오픈톡).
-- 쉐어링크 어드민(sharelink.toss.im) > 연동 > API 키 발급 > "API 연동 키 만들기".
-  출발지 IP에 아래 1번에서 나온 집 IP를 넣는다. Access Key, Secret Key, 회원 연동 ID를 받는다.
+- 토스 쉐어링크 가입, 어드민(sharelink.toss.im) > 연동 > API 키 발급까지 마침.
+  Access Key, Secret Key, 회원 연동 ID 3개를 받아 집 PC 바탕화면 아이디어박스 폴더에
+  `toss_keys.txt`로 저장함(저장소 밖). 키 발급 때 넣은 출발지 IP는 집 PC에서 확인한 공인 IP.
+- 남은 것: 활동 채널 등록(스레드 @superdad.hotdeal, 오픈톡)이 안 됐으면 어드민에서 지비님이 한다.
 
 ## 1. PC 세션(Claude Code)이 할 일
 
 1. 저장소 폴더에서 이 브랜치를 받는다: `git fetch origin achoihot-automation` → PR #1 내용 확인.
    main 병합은 지비님 확인 뒤에만.
-2. 집 IP 확인: `(Invoke-RestMethod https://api.ipify.org)` → 지비님께 알려 어드민에 등록하게 한다.
-3. `.env`(이미 .gitignore에 있음)에 다음을 추가하도록 지비님께 안내한다. 키 값은 지비님이 직접 붙여 넣는다:
+2. 집 IP 확인: `(Invoke-RestMethod https://api.ipify.org)` → 지비님이 키 발급 때 넣은 IP와 같은지 지비님께 확인.
+   다르면 어드민 API 키의 출발지 IP에 지비님이 추가한다. 이 저장소는 공개라 IP를 파일에 적지 않는다.
+3. 키 옮기기: 바탕화면 아이디어박스 폴더의 `toss_keys.txt`를 읽어(위치가 다르면
+   `Get-ChildItem $HOME\Desktop -Recurse -Filter toss_keys.txt`로 찾기) 세 값을 저장소의 `.env`에 넣는다
+   (`.env`는 .gitignore에 있음). 값은 화면·로그·커밋·채팅 어디에도 출력하지 않는다.
    ```
-   TOSS_ACCESS_KEY=
-   TOSS_SECRET_KEY=
-   TOSS_PUBLISHER_ID=
+   TOSS_ACCESS_KEY=      # 엑세스 키
+   TOSS_SECRET_KEY=      # 시크릿 키
+   TOSS_PUBLISHER_ID=    # 회원 연동 아이디
    TELEGRAM_BOT_TOKEN=
    TELEGRAM_CHAT_ID=
    ```
+   파일 안 이름표가 달라 어느 값인지 헷갈리면 값은 보이지 않게 하고 이름표만 지비님께 물어본다.
    텔레그램 두 값은 GitHub 시크릿과 같은 값이다(시크릿은 읽을 수 없으니 지비님이 가진 원본을 쓴다).
+   4번 확인이 성공하면 `toss_keys.txt`를 지울지 지비님께 묻는다(지우는 건 지비님 확인 뒤).
 4. 연결 확인(발급 안 함): `python toss_link.py --check` → `{"resultType": "SUCCESS", ...}` 이면 IP·키 정상.
 5. 작업 스케줄러 등록(30분마다, 로그인 상태에서 실행):
    ```powershell
