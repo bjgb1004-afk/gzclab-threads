@@ -16,6 +16,10 @@ gzclab과 공유하는 것: publish.api/publish/telegram. 컨테이너 전파 �
   - 가격 줄: "usual"(평소 실제 판매가)과 "price"(할인가)를 숫자로 주면 "27,000원 → 19,900원 (26% 할인)"
     줄을 만든다. 할인율은 정가가 아니라 평소가 기준. {price} 자리가 있으면 거기, 없으면 링크처럼
     마지막 질문 줄 바로 위. "4천원 싸다"만으로는 얼마나 싼지 모른다(지비님) — 할인율을 꼭 같이.
+  - 마감 줄: "deadline"(상품 페이지에서 확인한 실제 종료 시각, KST)이 있으면 가격 줄 아래에
+    "⏰ 오늘 밤 12시까지" / "⏰ 내일 오전 10시까지" / "⏰ 12/17(수) 오전 10시까지".
+    모르면 비워 두면 줄이 빠진다. 가짜 마감·매번 '오늘 마감' 반복은 표시광고법 위반이라 지어내지 않는다.
+    발행 시각에 마감이 지났으면 올리지 않고 skipped로 적는다.
   - 중복 방지: 같은 id·같은 본문·같은 링크가 이미 published면 건너뛰고 skipped로 적는다.
 
 둘 중 하나라도 없으면(토큰·계정 이름) 아무 말 없이 건너뛴다 — gzclab만 돌려도 되게.
@@ -162,10 +166,45 @@ def price_line(post):
     return f"{usual:,}원 → {price:,}원 ({pct}% 할인)"
 
 
-def build(post):
-    """실제로 올릴 본문. 고지문 맨 위, 링크는 본문 안(link_in이 reply면 빼고)."""
+def kst(value):
+    """ISO 시각 문자열 → KST datetime. 시간대를 안 적었으면 KST로 읽는다."""
+    t = datetime.datetime.fromisoformat(value)
+    return (t if t.tzinfo else t.replace(tzinfo=KST)).astimezone(KST)
+
+
+def expired(post, now):
+    return bool(post.get("deadline")) and kst(post["deadline"]) <= now.astimezone(KST)
+
+
+def deadline_line(post, now):
+    """"⏰ 오늘 밤 12시까지" 같은 줄. deadline이 없으면 빈 문자열."""
+    if not post.get("deadline"):
+        return ""
+    end, today = kst(post["deadline"]), now.astimezone(KST).date()
+    if end.hour == 0 and end.minute == 0:   # 자정 마감은 전날 '밤 12시'로 읽는 게 자연스럽다
+        day, clock = end.date() - datetime.timedelta(days=1), "밤 12시"
+    else:
+        h = end.hour
+        part = "새벽" if h < 6 else "오전" if h < 12 else "오후" if h < 18 else "저녁" if h < 21 else "밤"
+        h12 = h if h <= 12 else h - 12
+        clock = f"{part} {h12}시" + (f" {end.minute}분" if end.minute else "")
+        day = end.date()
+    gap = (day - today).days
+    if gap == 0:
+        when = "오늘"
+    elif gap == 1:
+        when = "내일"
+    else:
+        when = f"{day.month}/{day.day}({'월화수목금토일'[day.weekday()]})"
+    return f"⏰ {when} {clock}까지"
+
+
+def build(post, now=None):
+    """실제로 올릴 본문. 고지문 맨 위, 가격 줄·마감 줄, 링크는 본문 안(link_in이 reply면 빼고)."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
     text = with_disclosure(post["text"], post.get("link"), partner_of(post))
     text = place(text, price_line(post), "price")
+    text = place(text, deadline_line(post, now), "deadline")
     inline = post.get("link") if post.get("link_in") != "reply" else None
     return place_link(text, inline)
 
@@ -176,7 +215,8 @@ def body(text):
     lines = [l.strip() for l in text.strip().split("\n") if l.strip()]
     lines = [l for i, l in enumerate(lines)
              if not (i < 2 and is_disclosure_line(l)) and not l.startswith("http")
-             and l not in ("{link}", "{price}") and not re.fullmatch(r"[\d,]+원 → [\d,]+원 \(\d+% 할인\)", l)]
+             and l not in ("{link}", "{price}", "{deadline}") and not l.startswith("⏰ ")
+             and not re.fullmatch(r"[\d,]+원 → [\d,]+원 \(\d+% 할인\)", l)]
     out = "\n".join(lines)
     for notice in NOTICES.values():
         out = out.replace(notice, "")
@@ -202,7 +242,7 @@ def due(queue, now):
     local = now.astimezone(KST)
     ready = []
     for p in queue:
-        if p.get("status") != "pending" or needs_link(p):
+        if p.get("status") != "pending" or needs_link(p) or expired(p, now):
             continue
         when = None
         if p.get("at"):
@@ -232,6 +272,7 @@ def run_auto(now, dry=False):
     queue = json.loads(QUEUE.read_text(encoding="utf-8"))
     if not dry:
         warn_missing_links(queue, now)
+        skip_expired(queue, now)
     post = due(queue, now)
     if not post:
         return 0
@@ -244,7 +285,7 @@ def run_auto(now, dry=False):
         publish.telegram(f"⏭️ 아최핫 중복 글 건너뜀 ({post['id']} = 이미 나간 {dup})")
         return 0
 
-    text = build(post)
+    text = build(post, now)
     # 마지막 방어선. DISCLOSURE를 잘못 고쳤거나 본문이 비어 표기가 깨졌으면 여기서 멈춘다.
     if not has_disclosure(text):
         raise RuntimeError(f"광고 표기 없음 — 발행 중단 ({post['id']})")
@@ -275,7 +316,7 @@ def run_auto(now, dry=False):
         raise
 
     # 오픈톡 글은 원문으로 만든다. 아래에서 text를 발행본으로 바꾸면 가격 줄·링크가 두 번 들어간다.
-    paste = opentalk_text(post) if post.get("opentalk") is not False else None
+    paste = opentalk_text(post, now) if post.get("opentalk") is not False else None
 
     # 본문 성공을 먼저 적는다. 댓글에서 죽었을 때 pending으로 남기면 다음 실행이 또 올린다.
     post["status"] = "published"
@@ -304,11 +345,22 @@ def run_auto(now, dry=False):
     return 0
 
 
-def opentalk_text(post):
+def opentalk_text(post, now=None):
     """오픈톡에 그대로 붙여 넣을 한 덩어리. 고지문 맨 위·가격 줄·링크까지 스레드 글과 같은 틀.
     opentalk가 따로 있으면 그 글로, 없으면 스레드 본문으로 만든다. 링크는 늘 본문 안."""
     base = post.get("opentalk") if isinstance(post.get("opentalk"), str) and post["opentalk"].strip() else post["text"]
-    return build({**post, "text": base, "link_in": None})
+    return build({**post, "text": base, "link_in": None}, now)
+
+
+def skip_expired(queue, now):
+    """마감이 지난 대기 글은 올리지 않고 skipped로 적는다. 끝난 딜을 올리면 거짓 광고가 된다."""
+    gone = [p for p in queue if p.get("status") == "pending" and expired(p, now)]
+    for p in gone:
+        p["status"] = "skipped"
+        p["skipped_reason"] = "마감 지남"
+    if gone:
+        save(queue)
+        publish.telegram("⏭️ 아최핫 마감 지난 딜 건너뜀: " + ", ".join(p["id"] for p in gone))
 
 
 def warn_missing_links(queue, now):

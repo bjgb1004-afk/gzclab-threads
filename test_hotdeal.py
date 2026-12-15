@@ -214,4 +214,27 @@ try:
     raise AssertionError("할인 아닌 글이 나가면 안 된다")
 except RuntimeError as e:
     assert "할인 아님" in str(e), e
+# 마감 줄: 가격 줄 바로 아래. NOW = 2026-12-13 낮(KST) 기준
+import datetime as _dt
+def dl(v): return hotdeal.deadline_line({"deadline": v}, NOW)
+assert dl("2026-12-14T00:00:00+09:00") == "⏰ 오늘 밤 12시까지", dl("2026-12-14T00:00:00+09:00")
+assert dl("2026-12-13T18:00:00+09:00") == "⏰ 오늘 저녁 6시까지"
+assert dl("2026-12-14T10:00:00+09:00") == "⏰ 내일 오전 10시까지"
+assert dl("2026-12-17T10:30:00+09:00") == "⏰ 12/17(목) 오전 10시 30분까지", dl("2026-12-17T10:30:00+09:00")
+assert dl("2026-12-17T22:00:00") == "⏰ 12/17(목) 밤 10시까지"   # 시간대 없으면 KST
+assert hotdeal.deadline_line({}, NOW) == ""
+code, calls, q = run_once([{"id": "hd-dl", "status": "pending", "partner": "toss", "usual": 10000, "price": 7000,
+    "deadline": "2026-12-14T00:00:00+09:00", "text": "기저귀 또 사야죠?\n○○ 기저귀\n어디서 사세요?",
+    "link": "https://toss.im/_m/d"}])
+want = (f"{TOSS}\n\n기저귀 또 사야죠?\n○○ 기저귀\n10,000원 → 7,000원 (30% 할인)\n⏰ 오늘 밤 12시까지\n"
+        "https://toss.im/_m/d\n\n어디서 사세요?")
+assert calls[0][0] == want, calls[0][0]
+assert [c[1] for c in calls if c[0] == "telegram"][-1] == want          # 오픈톡 글에도 같은 줄
+assert hotdeal.body(calls[0][0]) == hotdeal.body(q[0]["text"])
+# 마감이 지났으면 올리지 않고 skipped
+code, calls, q = run_once([{"id": "hd-old-dl", "status": "pending", "text": "x", "link": "https://x",
+                            "deadline": "2026-12-13T09:00:00+09:00"}])
+assert [c for c in calls if c[0] != "telegram"] == [], calls
+assert q[0]["status"] == "skipped" and q[0]["skipped_reason"] == "마감 지남", q
+assert any("마감 지난" in c[1] for c in calls if c[0] == "telegram"), calls
 print("test_hotdeal 추가 검사 통과")
