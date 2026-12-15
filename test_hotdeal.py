@@ -134,4 +134,34 @@ assert q[0]["status"] == "pending", q
 real = json.loads(pathlib.Path(__file__).with_name("hotdeal.json").read_text(encoding="utf-8"))
 assert hotdeal.due(real, NOW) is None, "예시 글이 발행 대상이 되면 안 된다"
 
+# 토스 글은 첫 줄이 토스 지정 짧은 문구다
+TOSS = hotdeal.DISCLOSURES["toss"]
+code, calls, q = run_once([{"id": "hd-toss", "status": "pending", "partner": "toss",
+                            "text": "물티슈 특가", "link": "https://toss.im/_m/abc"}])
+assert calls[0][0].startswith(TOSS), calls[0][0]
+assert hotdeal.has_disclosure(TOSS)
+# 링크 주소만으로도 토스로 알아본다
+assert hotdeal.partner_of({"link": "https://toss.im/_m/abc"}) == "toss"
+
+# 제휴 글인데 링크가 아직 없으면 시각이 지나도 나가지 않고, 텔레그램으로 한 번만 알린다
+items = [{"id": "hd-nolink", "status": "pending", "partner": "toss", "taca_id": 1,
+          "at": "2026-12-13T09:00:00+09:00", "text": "링크 기다림"}]
+code, calls, q = run_once(items)
+assert [c for c in calls if c[0] != "telegram"] == [], calls
+assert any("링크 없어 대기" in c[1] for c in calls if c[0] == "telegram"), calls
+assert q[0]["status"] == "pending" and q[0]["link_alerted"] is True, q
+code, calls, q = run_once(q)
+assert calls == [], calls   # 두 번째부터는 조용히 기다린다
+# 링크 없는 글이 앞에 있어도 뒤의 준비된 글은 나간다
+code, calls, q = run_once(items + [{"id": "hd-ready", "status": "pending", "text": "준비됨",
+                                    "at": "2026-12-13T10:00:00+09:00", "link": "https://x"}])
+posts = [c for c in calls if c[0] != "telegram"]
+assert "준비됨" in posts[0][0], calls
+
+# opentalk가 있으면 발행 뒤 오픈톡용 글을 텔레그램으로 보낸다(표기 첫 줄 + 링크 포함)
+code, calls, q = run_once([{"id": "hd-ot", "status": "pending", "partner": "toss",
+                            "text": "본문", "opentalk": "기저귀 특가 떴어요", "link": "https://toss.im/_m/z"}])
+ot = [c[1] for c in calls if c[0] == "telegram" and "오픈톡" in c[1]]
+assert ot and TOSS in ot[0] and "https://toss.im/_m/z" in ot[0] and "기저귀 특가" in ot[0], calls
+
 print("ok")

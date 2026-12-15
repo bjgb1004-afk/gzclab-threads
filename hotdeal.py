@@ -18,6 +18,9 @@ gzclab과 공유하는 것: publish.api/publish/telegram. 컨테이너 전파 �
    "text": "본문...",                   광고 표기는 자동으로 붙으니 안 써도 된다
    "link": "https://link.coupang.com/...",
    "reply": "구매 링크:",               (선택) 첫 댓글 첫 줄. 없으면 기본 문구
+   "partner": "toss",                  (선택) toss|gmarket|coupang. 있으면 링크가 생길 때까지 안 나간다
+   "taca_id": 56322313,                (토스) 상품 주소 .../t/{숫자}. toss_link.py가 이걸로 link를 채운다
+   "opentalk": "오픈톡용 짧은 글",       (선택) 발행 뒤 텔레그램으로 보내 준다. 오픈톡은 사람이 붙여 넣는다
    "status": "pending"}                draft면 손대지 않는다(초안 보관용)
 
 손으로 확인: python hotdeal.py --dry     다음에 나갈 글과 첫 댓글만 보여준다(발행 안 함)
@@ -42,6 +45,19 @@ DISCLOSURE = "광고 · 링크로 구매 시 수수료를 받아요."
 FEE_WORDS = ("수수료", "커미션", "파트너스", "대가")
 REPLY_LEAD = "구매 링크:"
 
+# 제공처가 첫 줄 문구를 따로 정해 둔 곳. 없으면 위 DISCLOSURE.
+# 토스: 쉐어링크 '대가성 문구 표시하기'의 짧은 문구 그대로(2026-12-15 공식 문서 확인).
+DISCLOSURES = {
+    "toss": "[광고] 토스쇼핑 쉐어링크 활동으로, 링크 구매 시 수수료를 지급받습니다.",
+}
+# 링크 주소로 제공처를 알아보는 표. partner를 안 적었을 때만 쓴다.
+# 토스 단축 링크는 toss.im/_m/, 원본은 toss.shopping/t/ (공식 문서 예시).
+PARTNER_HOSTS = {
+    "gmarket": ("gmarket",),
+    "toss": ("toss.im/_m/", "toss.shopping"),
+    "coupang": ("coupang",),
+}
+
 # 제공처가 글 안에 따로 넣으라고 요구하는 고지문. 링크 주소에 키가 들어 있으면 본문 끝에 붙인다.
 # 쿠팡 파트너스는 첫 줄 DISCLOSURE로 충분하지만, G마켓 큐레이터는 지정 문장을 요구한다.
 # 문구를 고칠 일이 생기면 여기만 고치면 된다 — 본문 생성·중복 비교·발행 전 검사가 전부 이 표를 본다.
@@ -51,10 +67,23 @@ NOTICES = {
 }
 
 
+def partner_of(post):
+    """이 글의 제공처. partner를 적었으면 그것, 아니면 링크 주소로 알아본다."""
+    if post.get("partner"):
+        return post["partner"]
+    low = (post.get("link") or "").lower()
+    return next((k for k, hosts in PARTNER_HOSTS.items() if any(h in low for h in hosts)), "")
+
+
 def notice_for(link):
     """이 링크에 요구되는 고지문. 요구하는 곳이 아니면 빈 문자열."""
     low = (link or "").lower()
     return next((n for k, n in NOTICES.items() if k in low), "")
+
+
+def needs_link(post):
+    """제휴 글인데 아직 링크가 없다. 링크 없이 나가면 수익이 0이라 기다린다."""
+    return bool(post.get("partner")) and not post.get("link")
 
 
 def has_disclosure(text):
@@ -63,11 +92,11 @@ def has_disclosure(text):
     return "광고" in first and any(w in first for w in FEE_WORDS)
 
 
-def with_disclosure(text, link=None):
+def with_disclosure(text, link=None, partner=""):
     """첫 줄에 광고 표기를, 끝에 제공처 고지문을 붙인다. 이미 있으면 두 번 붙이지 않는다."""
     text = text.strip()
     if not has_disclosure(text):
-        text = f"{DISCLOSURE}\n\n{text}"
+        text = f"{DISCLOSURES.get(partner, DISCLOSURE)}\n\n{text}"
     notice = notice_for(link)
     if notice and notice not in text:
         text = f"{text}\n\n{notice}"
@@ -103,7 +132,7 @@ def due(queue, now):
     local = now.astimezone(KST)
     ready = []
     for p in queue:
-        if p.get("status") != "pending":
+        if p.get("status") != "pending" or needs_link(p):
             continue
         when = None
         if p.get("at"):
@@ -131,6 +160,8 @@ def run_auto(now, dry=False):
     if not QUEUE.exists():
         return 0
     queue = json.loads(QUEUE.read_text(encoding="utf-8"))
+    if not dry:
+        warn_missing_links(queue, now)
     post = due(queue, now)
     if not post:
         return 0
@@ -143,7 +174,7 @@ def run_auto(now, dry=False):
         publish.telegram(f"⏭️ 아최핫 중복 글 건너뜀 ({post['id']} = 이미 나간 {dup})")
         return 0
 
-    text = with_disclosure(post["text"], post.get("link"))
+    text = with_disclosure(post["text"], post.get("link"), partner_of(post))
     # 마지막 방어선. DISCLOSURE를 잘못 고쳤거나 본문이 비어 표기가 깨졌으면 여기서 멈춘다.
     if not has_disclosure(text):
         raise RuntimeError(f"광고 표기 없음 — 발행 중단 ({post['id']})")
@@ -186,7 +217,39 @@ def run_auto(now, dry=False):
 
     left = sum(1 for p in queue if p.get("status") == "pending")
     publish.telegram(f"🛒 아최핫 발행됨 ({post['id']})\n남은 큐: {left}개")
+    if post.get("opentalk"):
+        publish.telegram(opentalk_message(post))
     return 0
+
+
+def opentalk_message(post):
+    """오픈톡에 그대로 붙여 넣을 글. 카카오 오픈톡은 공식 자동 게시 방법이 없어 사람이 붙인다."""
+    first = DISCLOSURES.get(partner_of(post), DISCLOSURE)
+    lines = [first, "", post["opentalk"].strip()]
+    if post.get("link"):
+        lines += ["", post["link"]]
+    return "💬 오픈톡에 붙여 넣기 (아래 전부 복사)\n\n" + "\n".join(lines)
+
+
+def warn_missing_links(queue, now):
+    """시각이 지났는데 링크가 없어 못 나가는 글을 한 번만 알린다."""
+    local = now.astimezone(KST)
+    changed = False
+    for p in queue:
+        if p.get("status") != "pending" or not needs_link(p) or p.get("link_alerted"):
+            continue
+        if p.get("at"):
+            when = datetime.datetime.fromisoformat(p["at"])
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=KST)
+            if when > local:
+                continue
+        p["link_alerted"] = True
+        changed = True
+        publish.telegram(f"⏸️ 아최핫 링크 없어 대기 중 ({p['id']}, {p.get('partner')})\n"
+                         f"링크가 채워지면 다음 실행에서 나가요.")
+    if changed:
+        save(queue)
 
 
 if __name__ == "__main__":

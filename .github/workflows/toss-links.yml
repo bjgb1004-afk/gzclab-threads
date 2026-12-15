@@ -1,0 +1,44 @@
+name: Toss links
+
+# 아최핫 토스 쉐어링크 자동 발급(toss_link.py). hotdeal.json에서 partner=toss인데 link가 빈 글을 채운다.
+#
+# 왜 tick.yml에 안 넣었나: 토스 Open API는 등록한 출발지 IP에서만 받는다. GitHub가 주는 러너는
+# 실행마다 IP가 바뀌어서 막힌다. 그래서 이 잡만 고정 IP가 있는 self-hosted 러너(라벨 toss)에서 돈다.
+# 러너를 붙이기 전에는 저장소 변수 TOSS_RUNNER가 없어서 잡이 아예 건너뛰어진다(대기열에 쌓이지 않음).
+# 러너를 붙인 뒤 Settings > Secrets and variables > Actions > Variables 에 TOSS_RUNNER=on.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# tick.yml과 같은 파일(hotdeal.json)을 고친다. 푸시가 부딪히면 pull --rebase로 다시 붙인다.
+concurrency:
+  group: toss-links
+  cancel-in-progress: false
+
+jobs:
+  links:
+    if: vars.TOSS_RUNNER == 'on'
+    runs-on: [self-hosted, toss]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Issue links
+        env:
+          TOSS_ACCESS_KEY: ${{ secrets.TOSS_ACCESS_KEY }}
+          TOSS_SECRET_KEY: ${{ secrets.TOSS_SECRET_KEY }}
+          TOSS_PUBLISHER_ID: ${{ secrets.TOSS_PUBLISHER_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 toss_link.py || true
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add hotdeal.json
+          if ! git diff --cached --quiet; then
+            git commit -q -m "chore: toss links"
+            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          fi
