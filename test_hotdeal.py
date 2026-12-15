@@ -23,32 +23,37 @@ def run_once(items, account="achoehot", dry=False):
 
     calls = []
     publish.me = lambda token=None: {"username": account, "id": "1"}
-    publish.publish = lambda text, reply_to=None, token=None: (
-        calls.append((text, reply_to, token)) or "pid-1")
+    publish.publish = lambda text, reply_to=None, token=None, image_url=None: (
+        calls.append((text, reply_to, token) + ((image_url,) if image_url else ())) or "pid-1")
     publish.telegram = lambda text: calls.append(("telegram", text, None))
 
     code = hotdeal.run_auto(NOW, dry=dry)
     return code, calls, json.loads(tmp.read_text(encoding="utf-8"))
 
 
-# 광고 표기가 자동으로 첫 줄에 붙고, 링크는 본문이 아니라 첫 댓글로 나간다
-code, calls, q = run_once([{"id": "hd-1", "status": "pending", "text": "에어팟 최저가", "link": "https://x"}])
+# 맨 위 광고 표기, 그 아래 본문, 링크는 본문 안(댓글 아님)
+code, calls, q = run_once([{"id": "hd-1", "status": "pending", "text": "에어팟 최저가 129,000원\n상세 설명",
+                           "link": "https://x"}])
 assert code == 0, code
 body, reply_to, tok = calls[0]
-assert body.startswith(hotdeal.DISCLOSURE), body
-assert "에어팟 최저가" in body and "https://x" not in body, body   # 링크는 본문에 없다
+assert body == f"{hotdeal.DISCLOSURE}\n\n에어팟 최저가 129,000원\n상세 설명\nhttps://x", body
 assert tok == "fake-hotdeal", tok                                   # gzclab 토큰이 아니다
+assert [c for c in calls[1:] if c[0] != "telegram"] == [], calls    # 링크 댓글 없음
+# link_in=reply면 예전처럼 첫 댓글
+code, calls, q = run_once([{"id": "hd-1r", "status": "pending", "text": "에어팟", "link": "https://x",
+                           "link_in": "reply"}])
+assert "https://x" not in calls[0][0], calls[0][0]
 assert calls[1][:2] == (f"{hotdeal.REPLY_LEAD}\nhttps://x", "pid-1"), calls
 assert q[0]["status"] == "published" and q[0]["post_id"] == "pid-1", q
 
 # 광고 표기는 확정형이다. "받을 수 있" 같은 조건부가 들어가면 안 된다
 assert "받을 수 있" not in hotdeal.DISCLOSURE, hotdeal.DISCLOSURE
 
-# G마켓 링크면 큐레이터 고지문이 본문 끝에 붙는다. 쿠팡 링크에는 붙지 않는다
+# G마켓 링크면 맨 위가 큐레이터 지정 문장이다(일반 문구 대신). 쿠팡 링크에는 안 들어간다
 GM = hotdeal.NOTICES["gmarket"]
 code, calls, q = run_once([{"id": "hd-gm", "status": "pending", "text": "G마켓 특가",
                            "link": "https://link.gmarket.co.kr/abc"}])
-assert calls[0][0].startswith(hotdeal.DISCLOSURE) and calls[0][0].endswith(GM), calls[0][0]
+assert calls[0][0] == f"{GM}\n\nG마켓 특가\nhttps://link.gmarket.co.kr/abc", calls[0][0]
 code, calls, _ = run_once([{"id": "hd-cp", "status": "pending", "text": "쿠팡 특가",
                             "link": "https://link.coupang.com/abc"}])
 assert GM not in calls[0][0], calls[0][0]
@@ -138,7 +143,8 @@ assert hotdeal.due(real, NOW) is None, "예시 글이 발행 대상이 되면 �
 TOSS = hotdeal.DISCLOSURES["toss"]
 code, calls, q = run_once([{"id": "hd-toss", "status": "pending", "partner": "toss",
                             "text": "물티슈 특가", "link": "https://toss.im/_m/abc"}])
-assert calls[0][0].startswith(TOSS), calls[0][0]
+assert calls[0][0] == f"{TOSS}\n\n물티슈 특가\nhttps://toss.im/_m/abc", calls[0][0]
+assert TOSS == "토스쇼핑 쉐어링크를 통해 수수료를 받습니다."
 assert hotdeal.has_disclosure(TOSS)
 # 링크 주소만으로도 토스로 알아본다
 assert hotdeal.partner_of({"link": "https://toss.im/_m/abc"}) == "toss"
@@ -165,3 +171,37 @@ ot = [c[1] for c in calls if c[0] == "telegram" and "오픈톡" in c[1]]
 assert ot and TOSS in ot[0] and "https://toss.im/_m/z" in ot[0] and "기저귀 특가" in ot[0], calls
 
 print("ok")
+
+# 예전 방식(첫 줄 고지문)으로 나간 글과도 중복으로 알아본다
+assert hotdeal.body(f"{hotdeal.DISCLOSURE}\n\n에어팟\n상세") == hotdeal.body("에어팟\n\n상세")
+# 고지문이 3줄째 아래로 밀려 있으면 표기로 치지 않는다('더 보기'에 가려질 수 있음)
+assert not hotdeal.has_disclosure(f"후킹\n둘째 줄\n{hotdeal.DISCLOSURE}")
+assert hotdeal.has_disclosure(f"{GM}\n\n후킹")
+# 오픈톡 글도 같은 틀
+m = hotdeal.opentalk_message({"partner": "toss", "opentalk": "물티슈 50% 할인\n오늘만", "link": "https://toss.im/_m/a"})
+assert m.endswith(f"{TOSS}\n\n물티슈 50% 할인\n오늘만\n\nhttps://toss.im/_m/a"), m
+# 지비님 틀: 고지문 / 후킹 / 상품·가격 / 링크 / 질문. 사진이 있으면 같이 올라간다
+code, calls, q = run_once([{"id": "hd-full", "status": "pending", "partner": "toss",
+    "text": "애 키우면 물티슈 한 달에 몇 박스 쓰세요?\n\n○○ 물티슈 100매 20팩\n19,900원 (평소 27,000원)\n\n다들 어디서 사세요?",
+    "link": "https://toss.im/_m/abc", "image": "https://static.toss.im/x.jpg"}])
+assert calls[0][0] == (TOSS + "\n\n애 키우면 물티슈 한 달에 몇 박스 쓰세요?"
+    "\n\n○○ 물티슈 100매 20팩\n19,900원 (평소 27,000원)\nhttps://toss.im/_m/abc\n\n다들 어디서 사세요?"), calls[0][0]
+assert calls[0][3] == "https://static.toss.im/x.jpg", calls[0]
+# {link} 자리 지정
+assert hotdeal.place_link("a\n{link}\nb", "L") == "a\nL\nb"
+# 링크가 본문에 들어간 발행본과 원문도 중복으로 알아본다
+assert hotdeal.body(calls[0][0]) == hotdeal.body(q[0]["text"]), (hotdeal.body(calls[0][0]),)
+# 가격 줄: 평소가 → 할인가 (할인율). 할인율은 평소가 기준, 반올림
+code, calls, q = run_once([{"id": "hd-price", "status": "pending", "partner": "toss",
+    "text": "물티슈 또 떨어졌죠?\n○○ 물티슈 100매 20팩\n어디서 사세요?",
+    "usual": 27000, "price": 19900, "link": "https://toss.im/_m/p"}])
+assert calls[0][0] == (TOSS + "\n\n물티슈 또 떨어졌죠?\n○○ 물티슈 100매 20팩\n"
+    "27,000원 → 19,900원 (26% 할인)\nhttps://toss.im/_m/p\n\n어디서 사세요?"), calls[0][0]
+assert hotdeal.body(calls[0][0]) == hotdeal.body(q[0]["text"])
+# 평소가가 할인가보다 싸면(잘못 적음) 발행하지 않는다
+try:
+    run_once([{"id": "hd-bad", "status": "pending", "text": "x", "usual": 1000, "price": 1000}])
+    raise AssertionError("할인 아닌 글이 나가면 안 된다")
+except RuntimeError as e:
+    assert "할인 아님" in str(e), e
+print("test_hotdeal 추가 검사 통과")

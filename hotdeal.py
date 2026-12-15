@@ -5,9 +5,17 @@ gzclab과 공유하는 것: publish.api/publish/telegram. 컨테이너 전파 �
 
   - 토큰: HOTDEAL_THREADS_TOKEN (gzclab의 THREADS_TOKEN과 완전히 별개)
   - 계정 확인: HOTDEAL_USERNAME. 토큰이 가리키는 계정이 이 이름이 아니면 발행하지 않는다.
-  - 광고 표기: 첫 줄에 '광고' + 수수료 문구를 자동으로 넣는다. 그래도 없으면 발행하지 않는다.
-  - 제공처 고지문: 링크가 G마켓이면 큐레이터 지정 문장을 본문 끝에 넣는다(NOTICES 표).
-  - 파트너스 링크: 본문에 넣지 않고 첫 댓글로 단다(앱 권한에 threads_manage_replies 필요).
+  - 글 틀(지비님, 2026-12-15): 고지문 한 줄 / 빈 줄 / 대화형 후킹(질문·공감) / 상품·가격 /
+    링크 / 빈 줄 / 댓글 유도 질문. 500자 안. 보도자료식 스펙 나열 금지.
+  - 고지문: 토스는 "토스쇼핑 쉐어링크를 통해 수수료를 받습니다."(지비님 문구, '[광고]' 없이),
+    G마켓은 큐레이터 지정 문장, 나머지는 DISCLOSURE. 맨 위(1·2줄째)에 없으면 발행하지 않는다.
+    토스 가이드는 정해진 문장을 강제하지 않고 '링크 구매 시 수수료' 사실만 바로 보이면 된다.
+  - 링크: 본문 안에 넣는다. text에 {link}가 있으면 그 자리, 없으면 마지막 줄이 질문(?)일 때
+    그 바로 위, 아니면 맨 끝. 예전처럼 첫 댓글로 달려면 "link_in": "reply".
+  - 사진: "image"에 공개 https 사진 주소가 있으면 사진 한 장 붙인 글로 올린다.
+  - 가격 줄: "usual"(평소 실제 판매가)과 "price"(할인가)를 숫자로 주면 "27,000원 → 19,900원 (26% 할인)"
+    줄을 만든다. 할인율은 정가가 아니라 평소가 기준. {price} 자리가 있으면 거기, 없으면 링크처럼
+    마지막 질문 줄 바로 위. "4천원 싸다"만으로는 얼마나 싼지 모른다(지비님) — 할인율을 꼭 같이.
   - 중복 방지: 같은 id·같은 본문·같은 링크가 이미 published면 건너뛰고 skipped로 적는다.
 
 둘 중 하나라도 없으면(토큰·계정 이름) 아무 말 없이 건너뛴다 — gzclab만 돌려도 되게.
@@ -15,7 +23,7 @@ gzclab과 공유하는 것: publish.api/publish/telegram. 컨테이너 전파 �
 큐 파일 hotdeal.json은 리스트다. 항목 하나:
   {"id": "hd-2026-12-13-airpods",      겹치지 않는 이름. 중복 발행 판단의 1차 기준
    "at": "2026-12-13T12:07:00+09:00",  이 시각(KST) 이후 첫 실행에서 나간다. 없으면 바로
-   "text": "본문...",                   광고 표기는 자동으로 붙으니 안 써도 된다
+   "text": "후킹\n상품...\n질문?",      고지문·가격 줄·링크는 자동으로 들어가니 안 써도 된다
    "link": "https://link.coupang.com/...",
    "reply": "구매 링크:",               (선택) 첫 댓글 첫 줄. 없으면 기본 문구
    "partner": "toss",                  (선택) toss|gmarket|coupang. 있으면 링크가 생길 때까지 안 나간다
@@ -29,6 +37,7 @@ gzclab과 공유하는 것: publish.api/publish/telegram. 컨테이너 전파 �
 
 import datetime
 import json
+import re
 import os
 import pathlib
 import sys
@@ -38,17 +47,19 @@ import publish
 KST = datetime.timezone(datetime.timedelta(hours=9))
 QUEUE = pathlib.Path(__file__).with_name("hotdeal.json")
 LIMIT = 500  # Threads 본문 상한. 넘기면 잘린 채 올라간다
-# 표기는 첫 줄에 둔다. "광고"만 있고 대가 얘기가 없으면 표기로 보지 않는다 — 공정위
+# 표기는 맨 위에 둔다. "광고"만 있고 대가 얘기가 없으면 표기로 보지 않는다 — 공정위
 # 추천·보증 심사지침이 요구하는 건 '경제적 대가를 받았다'는 사실까지다.
 # "받을 수 있어요" 같은 조건부는 쓰지 않는다. 실제로 받는 구조이므로 확정형으로 적는다.
 DISCLOSURE = "광고 · 링크로 구매 시 수수료를 받아요."
 FEE_WORDS = ("수수료", "커미션", "파트너스", "대가")
 REPLY_LEAD = "구매 링크:"
 
-# 제공처가 첫 줄 문구를 따로 정해 둔 곳. 없으면 위 DISCLOSURE.
+# 제공처가 고지 문구를 따로 정해 둔 곳. 없으면 위 DISCLOSURE.
 # 토스: 쉐어링크 '대가성 문구 표시하기'의 짧은 문구 그대로(2026-12-15 공식 문서 확인).
 DISCLOSURES = {
-    "toss": "[광고] 토스쇼핑 쉐어링크 활동으로, 링크 구매 시 수수료를 지급받습니다.",
+    # 2026-12-15 지비님 문구. '[광고]'·긴 권장 문장 대신 짧게. 토스 가이드는 문장을 강제하지 않고
+    # '링크 구매로 수수료를 받는다'는 사실이 바로 보이면 된다(대가성 문구 표시하기, 같은 날 확인).
+    "toss": "토스쇼핑 쉐어링크를 통해 수수료를 받습니다.",
 }
 # 링크 주소로 제공처를 알아보는 표. partner를 안 적었을 때만 쓴다.
 # 토스 단축 링크는 toss.im/_m/, 원본은 toss.shopping/t/ (공식 문서 예시).
@@ -58,8 +69,8 @@ PARTNER_HOSTS = {
     "coupang": ("coupang",),
 }
 
-# 제공처가 글 안에 따로 넣으라고 요구하는 고지문. 링크 주소에 키가 들어 있으면 본문 끝에 붙인다.
-# 쿠팡 파트너스는 첫 줄 DISCLOSURE로 충분하지만, G마켓 큐레이터는 지정 문장을 요구한다.
+# 제공처가 지정 문장을 요구하는 곳. 링크 주소에 키가 들어 있으면 맨 위 고지문이 이 문장이 된다.
+# G마켓 큐레이터는 지정 문장을 요구한다.
 # 문구를 고칠 일이 생기면 여기만 고치면 된다 — 본문 생성·중복 비교·발행 전 검사가 전부 이 표를 본다.
 NOTICES = {
     # 2026-12-14 유저 확인: 큐레이터가 요구하는 지정 문장 그대로다. 임의로 다듬지 말 것.
@@ -86,31 +97,90 @@ def needs_link(post):
     return bool(post.get("partner")) and not post.get("link")
 
 
+def is_disclosure_line(line):
+    """이 한 줄이 광고 표기인가. '광고'와 대가 언급이 둘 다 있거나, 제공처 지정 문장이면 인정한다."""
+    line = line.strip()
+    return (("광고" in line and any(w in line for w in FEE_WORDS))
+            or any(n in line for n in (*NOTICES.values(), *DISCLOSURES.values())))
+
+
 def has_disclosure(text):
-    """첫 줄이 광고 표기인가. '광고'와 대가 언급이 둘 다 있어야 인정한다."""
-    first = text.strip().split("\n", 1)[0]
-    return "광고" in first and any(w in first for w in FEE_WORDS)
+    """1·2줄째(빈 줄 빼고) 안에 광고 표기가 있는가. 더 아래는 '더 보기'에 가려질 수 있어 안 친다."""
+    lines = [l for l in text.strip().split("\n") if l.strip()][:2]
+    return any(is_disclosure_line(l) for l in lines)
+
+
+def disclosure_for(partner="", link=None):
+    """이 글 맨 위에 넣을 고지문. G마켓 링크면 큐레이터 지정 문장, 토스면 토스 짧은 문구."""
+    return notice_for(link) or NOTICES.get(partner) or DISCLOSURES.get(partner, DISCLOSURE)
+
+
+def compose(text, disclosure):
+    """고지문 한 줄 / 빈 줄 / 본문(후킹부터)."""
+    return f"{disclosure}\n\n{text.strip()}"
 
 
 def with_disclosure(text, link=None, partner=""):
-    """첫 줄에 광고 표기를, 끝에 제공처 고지문을 붙인다. 이미 있으면 두 번 붙이지 않는다."""
+    """맨 위에 고지문을 넣는다. 이미 1·2줄째에 있으면 그대로 둔다.
+    G마켓 지정 문장이 위에 없으면(예전 방식 글) 끝에라도 붙여 빠지지 않게 한다."""
     text = text.strip()
     if not has_disclosure(text):
-        text = f"{DISCLOSURES.get(partner, DISCLOSURE)}\n\n{text}"
+        text = compose(text, disclosure_for(partner, link))
     notice = notice_for(link)
     if notice and notice not in text:
         text = f"{text}\n\n{notice}"
     return text
 
 
+def place(text, line, key):
+    """본문 안에 한 줄을 넣는다. {key} 자리 → 마지막 질문 줄 바로 위 → 맨 끝."""
+    mark = "{" + key + "}"
+    if not line:
+        return "\n".join(l for l in text.split("\n") if l.strip() != mark).replace(mark, "").strip()
+    if mark in text:
+        return text.replace(mark, line)
+    head, _, last = text.rpartition("\n")
+    if head and last.strip().endswith("?"):
+        return f"{head.rstrip()}\n{line}\n\n{last.strip()}"
+    return f"{text}\n{line}"
+
+
+def place_link(text, link):
+    return place(text, link, "link")
+
+
+def price_line(post):
+    """"27,000원 → 19,900원 (26% 할인)". 평소가·할인가가 없으면 빈 문자열.
+    평소가가 할인가보다 싸거나 같으면 잘못 적은 것이라 멈춘다(0%·마이너스 할인 글 방지)."""
+    usual, price = post.get("usual"), post.get("price")
+    if not (usual and price):
+        return ""
+    usual, price = int(usual), int(price)
+    if usual <= price:
+        raise RuntimeError(f"평소가 {usual} ≤ 할인가 {price} — 할인 아님 ({post.get('id')})")
+    pct = round((usual - price) * 100 / usual)
+    return f"{usual:,}원 → {price:,}원 ({pct}% 할인)"
+
+
+def build(post):
+    """실제로 올릴 본문. 고지문 맨 위, 링크는 본문 안(link_in이 reply면 빼고)."""
+    text = with_disclosure(post["text"], post.get("link"), partner_of(post))
+    text = place(text, price_line(post), "price")
+    inline = post.get("link") if post.get("link_in") != "reply" else None
+    return place_link(text, inline)
+
+
 def body(text):
-    """광고 표기·고지문을 뗀 본문. 중복 비교용 — 발행본과 큐의 원문을 같게 본다."""
-    text = text.strip()
-    if has_disclosure(text):
-        text = text.split("\n", 1)[1] if "\n" in text else ""
+    """광고 표기·고지문을 뗀 본문. 중복 비교용 — 발행본과 큐의 원문을 같게 본다.
+    줄 바꿈 차이는 무시한다(빈 줄을 빼고 비교)."""
+    lines = [l.strip() for l in text.strip().split("\n") if l.strip()]
+    lines = [l for i, l in enumerate(lines)
+             if not (i < 2 and is_disclosure_line(l)) and not l.startswith("http")
+             and l not in ("{link}", "{price}") and not re.fullmatch(r"[\d,]+원 → [\d,]+원 \(\d+% 할인\)", l)]
+    out = "\n".join(lines)
     for notice in NOTICES.values():
-        text = text.replace(notice, "")
-    return text.strip()
+        out = out.replace(notice, "")
+    return "\n".join(l for l in out.split("\n") if l.strip())
 
 
 def seen(queue, post):
@@ -174,7 +244,7 @@ def run_auto(now, dry=False):
         publish.telegram(f"⏭️ 아최핫 중복 글 건너뜀 ({post['id']} = 이미 나간 {dup})")
         return 0
 
-    text = with_disclosure(post["text"], post.get("link"), partner_of(post))
+    text = build(post)
     # 마지막 방어선. DISCLOSURE를 잘못 고쳤거나 본문이 비어 표기가 깨졌으면 여기서 멈춘다.
     if not has_disclosure(text):
         raise RuntimeError(f"광고 표기 없음 — 발행 중단 ({post['id']})")
@@ -185,15 +255,20 @@ def run_auto(now, dry=False):
     if len(text) > LIMIT:
         raise RuntimeError(f"본문 {len(text)}자 — Threads 상한 {LIMIT}자 초과 ({post['id']})")
 
+    reply_link = post.get("link") if post.get("link_in") == "reply" else None
     if dry:
-        print(f"== {post['id']}  {len(text)}자\n{text}\n"
-              f"-- 첫 댓글\n{post.get('reply') or REPLY_LEAD}\n{post.get('link') or '(링크 없음)'}")
+        print(f"== {post['id']}  {len(text)}자  사진: {post.get('image') or '없음'}\n{text}")
+        if reply_link:
+            print(f"-- 첫 댓글\n{post.get('reply') or REPLY_LEAD}\n{reply_link}")
         return 0
 
     # 올리기 전에 토큰이 아최핫인지 묻는다. gzclab 토큰이 들어와 있으면 여기서 멈춘다.
     publish.assert_account(account, token)
     try:
-        pid = publish.publish(text, token=token)
+        if post.get("image"):
+            pid = publish.publish(text, token=token, image_url=post["image"])
+        else:
+            pid = publish.publish(text, token=token)
     except Exception as e:
         print(e, file=sys.stderr)
         publish.telegram(f"❌ 아최핫 발행 실패\n{post['id']}\n{e}")
@@ -206,10 +281,10 @@ def run_auto(now, dry=False):
     post["published_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     save(queue)
 
-    if post.get("link"):
+    if reply_link:
         lead = post.get("reply") or REPLY_LEAD
         try:
-            publish.publish(f"{lead}\n{post['link']}", reply_to=pid, token=token)
+            publish.publish(f"{lead}\n{reply_link}", reply_to=pid, token=token)
         except Exception as e:
             print(e, file=sys.stderr)
             publish.telegram(f"⚠️ 아최핫 본문은 올랐는데 링크 댓글 실패\n{post['id']}\n{e}\n"
@@ -224,11 +299,10 @@ def run_auto(now, dry=False):
 
 def opentalk_message(post):
     """오픈톡에 그대로 붙여 넣을 글. 카카오 오픈톡은 공식 자동 게시 방법이 없어 사람이 붙인다."""
-    first = DISCLOSURES.get(partner_of(post), DISCLOSURE)
-    lines = [first, "", post["opentalk"].strip()]
+    text = compose(post["opentalk"], disclosure_for(partner_of(post), post.get("link")))
     if post.get("link"):
-        lines += ["", post["link"]]
-    return "💬 오픈톡에 붙여 넣기 (아래 전부 복사)\n\n" + "\n".join(lines)
+        text += f"\n\n{post['link']}"
+    return "💬 오픈톡에 붙여 넣기 (아래 전부 복사)\n\n" + text
 
 
 def warn_missing_links(queue, now):
