@@ -27,7 +27,7 @@
 
 ## 고정 IP 선택지 (토스 Open API용)
 
-- 집 PC: Windows 작업 스케줄러로 30분마다 `git pull` → `python toss_link.py` → `git commit/push`.
+- 집 PC(선택됨, 2026-12-15): `run_toss_link.ps1`을 작업 스케줄러로 30분마다. 설정은 docs/achoihot-pc-setup.md.
   무료. PC가 켜져 있어야 하고, 집 인터넷 IP가 바뀌면 어드민에 다시 등록해야 한다(실패는 텔레그램으로 온다).
 - 고정 IP 클라우드 서버 + GitHub self-hosted 러너(라벨 `toss`). 항상 켜져 있다. 러너를 붙인 뒤
   저장소 변수 `TOSS_RUNNER=on`.

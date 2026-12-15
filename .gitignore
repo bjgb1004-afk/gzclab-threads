@@ -27,3 +27,7 @@ cards/ig-*.jpg
 assets/footage/_*
 reels/
 cards/_*
+
+# 아최핫 집 PC 토스 링크 발급(run_toss_link.ps1)이 남기는 파일
+toss_link.log
+.toss_ip
