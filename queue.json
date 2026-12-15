@@ -9094,7 +9094,14 @@
     "job_id": "82105",
     "job_org": "대구의료원",
     "job_sido": "007003",
-    "published_at": "2026-12-14T07:39:26+00:00"
+    "published_at": "2026-12-14T07:39:26+00:00",
+    "insights": {
+      "views": 447,
+      "likes": 2,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "spitto-stock-2026-12-14",
