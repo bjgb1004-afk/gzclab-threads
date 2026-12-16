@@ -107,6 +107,12 @@ assert sum("건너뜀" in t for t in tg(calls)) == 2, calls
 # hook이 두 줄이면 안 된다
 assert hotdeal.problem(deal("x", hook="한 줄\n두 줄")) == "hook은 한 줄이어야 함"
 
+# 안 써본 물건에 1인칭 체험담 후킹 금지. 정말 써 봤으면 tried: true
+assert "체험담" in hotdeal.problem(deal("x", hook="저도 써봤는데 진짜 좋아요"))
+assert "체험담" in hotdeal.problem(deal("x", hook="애한테 먹여 봤더니 잘 먹네요"))
+assert hotdeal.problem(deal("x", hook="저도 써봤는데 진짜 좋아요", tried=True)) == ""
+assert hotdeal.problem(deal("x", hook="이 가격 실화인가요?")) == ""
+
 # 첫 줄 반복 금지: 최근 글과 같은 첫 줄이면(띄어쓰기·문장부호 달라도) 막는다
 old = deal("old", status="published", published_at="2026-12-12T03:00:00+00:00", link="https://toss.im/_m/1")
 code, calls, q = run_once([old, deal("new", hook="아, 어제 정가로 샀는데요!!", link="https://toss.im/_m/2")])

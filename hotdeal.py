@@ -17,6 +17,9 @@ gzclab과 공유하는 것: publish.api/publish/telegram. 컨테이너 전파 �
 
   - 고지문은 맨 아래 한 줄. 글 전체가 짧아(DEAL_MAX_LINES 줄 안) 더보기 없이 다 보이므로
     상품 소개 바로 옆에 보인다. 길어지면 고지문이 가릴 수 있어 그 글은 내지 않는다.
+  - 안 써본 물건에 1인칭 체험담 후킹("써봤는데", "써보니" 등) 금지(지비님, 2026-12-16).
+    아빠의 놀람·후회·질문은 되지만 사용 후기처럼 쓰면 뒷광고·허위 체험담이 된다. TRIED_WORDS가 들어간
+    후킹은 그 글만 건너뛴다. 정말 써 본 물건이면 "tried": true를 적는다.
   - 할인율은 정가가 아니라 평소 실제 판매가 기준. 평소가 ≤ 할인가면 안 나간다.
   - 가짜 마감·매번 '오늘 마감'은 표시광고법 위반이라 지어내지 않는다. 마감이 지난 딜은 skipped.
   - 발행 시간: 하루 2번, 12:00·21:00(KST). 그 시각부터 WINDOW 안의 첫 실행에서 한 글만 나간다.
@@ -82,6 +85,9 @@ PARTNER_HOSTS = {
     "toss": ("toss.im/_m/", "toss.shopping"),
     "coupang": ("coupang",),
 }
+# 써 본 사람만 쓸 수 있는 말. 딜 찾기가 지어내기 쉬운 표현들이다.
+TRIED_WORDS = ("써봤", "써 봤", "써보니", "써 보니", "써보면", "사용해보", "사용해 보", "먹어봤", "먹어 봤",
+               "먹여봤", "먹여 봤", "먹여보니", "발라봤", "발라 봤", "입혀봤", "입혀 봤", "직접 써", "실사용", "후기")
 URL = re.compile(r"https?://|www\.", re.I)
 
 
@@ -184,6 +190,8 @@ def problem(post):
         return "필드 없음: " + ", ".join(missing)
     if "\n" in post["hook"].strip():
         return "hook은 한 줄이어야 함"
+    if not post.get("tried") and any(w in post["hook"] for w in TRIED_WORDS):
+        return "안 써본 물건에 체험담 후킹 — 놀람·후회·질문으로 바꿔 주세요"
     try:
         price_line(post)
     except (ValueError, TypeError) as e:
