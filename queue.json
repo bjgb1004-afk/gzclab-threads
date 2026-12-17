@@ -9451,7 +9451,14 @@
     "job_id": "81756",
     "job_org": "경기평택항만공사",
     "job_sido": "007008",
-    "published_at": "2026-12-16T23:10:48+00:00"
+    "published_at": "2026-12-16T23:10:48+00:00",
+    "insights": {
+      "views": 1371,
+      "likes": 0,
+      "replies": 3,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "jobapp-real-1217-2",
