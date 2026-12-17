@@ -9397,7 +9397,14 @@
     "job_id": "82200",
     "job_org": "인천광역시계양구시설관리공단",
     "job_sido": "007004",
-    "published_at": "2026-12-16T10:40:45+00:00"
+    "published_at": "2026-12-16T10:40:45+00:00",
+    "insights": {
+      "views": 1044,
+      "likes": 0,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "jobapp-real-1216-5",
