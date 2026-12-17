@@ -9362,7 +9362,14 @@
     "job_id": "82180",
     "job_org": "부산신용보증재단",
     "job_sido": "007002",
-    "published_at": "2026-12-16T07:38:21+00:00"
+    "published_at": "2026-12-16T07:38:21+00:00",
+    "insights": {
+      "views": 271,
+      "likes": 0,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "reply_mode": "combo",
