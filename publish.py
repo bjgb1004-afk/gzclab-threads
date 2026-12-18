@@ -65,10 +65,13 @@ def assert_account(expected, token=None):
     return got
 
 
-def publish(text, reply_to=None, token=None):
-    """token을 주면 그 계정으로 올린다(아최핫). 안 주면 모듈 TOKEN = gzclab."""
+def publish(text, reply_to=None, token=None, image_url=None):
+    """token을 주면 그 계정으로 올린다(아최핫). 안 주면 모듈 TOKEN = gzclab.
+    image_url(공개 https 주소)을 주면 사진 한 장 붙인 글로 올린다(Threads IMAGE)."""
     tok = token or TOKEN
     params = {"media_type": "TEXT", "text": text, "access_token": tok}
+    if image_url:
+        params.update(media_type="IMAGE", image_url=image_url)
     if reply_to:
         params["reply_to_id"] = reply_to
     container = api("me/threads", params)["id"]
