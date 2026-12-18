@@ -9557,7 +9557,14 @@
     "job_id": "81799",
     "job_org": "범어도서관",
     "job_sido": "007003",
-    "published_at": "2026-12-17T13:12:22+00:00"
+    "published_at": "2026-12-17T13:12:22+00:00",
+    "insights": {
+      "views": 960,
+      "likes": 0,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "reply_mode": "combo",
