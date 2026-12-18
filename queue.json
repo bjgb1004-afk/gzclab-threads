@@ -9593,7 +9593,14 @@
     "job_id": "82044",
     "job_org": "시흥산업진흥원",
     "job_sido": "007008",
-    "published_at": "2026-12-17T23:08:34+00:00"
+    "published_at": "2026-12-17T23:08:34+00:00",
+    "insights": {
+      "views": 1248,
+      "likes": 0,
+      "replies": 1,
+      "reposts": 0,
+      "quotes": 0
+    }
   },
   {
     "id": "jobapp-real-1218-2",
